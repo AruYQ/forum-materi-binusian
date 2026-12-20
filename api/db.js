@@ -59,7 +59,7 @@ function seed() {
 
 async function load() {
   try {
-    const r = await get(PATH, { access: 'private' })
+    const r = await get(PATH, { access: 'private', useCache: false })
     if (r?.stream) {
       const text = await new Response(r.stream).text()
       const doc = JSON.parse(text)
@@ -71,7 +71,7 @@ async function load() {
   return doc
 }
 async function save(doc) {
-  await put(PATH, JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' })
+  await put(PATH, JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60 })
 }
 
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex')

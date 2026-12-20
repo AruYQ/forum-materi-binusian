@@ -67,3 +67,12 @@ create table if not exists public.ruangmateri_state (
   updated_at timestamptz not null default now());
 alter table public.ruangmateri_state enable row level security;
 -- No anon/authenticated policies: only service_role (server function) accesses it.
+
+-- Data API privileges. New Supabase projects may not grant these automatically
+-- to tables created in the SQL editor, so include them in the migration.
+-- Keep this least-privilege: the Vercel Function uses service_role for the
+-- state document; anon/authenticated receive no access to it.
+grant usage on schema public to service_role;
+grant select, insert, update, delete
+  on table public.ruangmateri_state
+  to service_role;

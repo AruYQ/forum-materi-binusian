@@ -56,3 +56,12 @@ Diskusi dan arah belajar boleh; jawaban tugas jadi, materi bajakan, tautan unduh
 ## Tech stack
 
 React, TypeScript, Vite, CSS responsif, Poppins.
+
+## Backend (2026-12-20)
+Backend nyata terpisah dari Komplain Jabar: Vercel Function `api/db.js` + private
+Vercel Blob `ruangmateri-db`, auth server-side (scrypt, OTP hash 15 menit,
+sesi HMAC), data sinkron antarperangkat. Email OTP via Resend bila
+`RESEND_API_KEY` dipasang di Vercel project ini; tanpa itu mode demo OTP
+(`ALLOW_DEMO_OTP=true`) menampilkan kode di UI. Migrasi Supabase siap di
+`supabase/migrations/0001_ruangmateri.sql` untuk project Supabase baru khusus
+RuangMateri. Login terbuka semua email, kategori dan topik bebas.

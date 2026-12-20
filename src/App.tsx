@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom'
 /* RuangMateri — Knowledge Hub Binusian.
    Pola UI/UX disalin dari Komplain Jabar (layout tiga kolom, kartu, vote pill,
    skeleton, toast, share menu, auth), isi dan fitur forum materi kuliah.
-   Backend prototipe localStorage terpisah, bukan database Komplain Jabar. */
+   Backend server terpisah (API + storage privat), bukan database Komplain Jabar. */
 
 type Role = 'user' | 'moderator' | 'admin'
-type Category = 'Tanya Jawab' | 'Materi' | 'Tugas' | 'Ujian' | 'Diskusi' | 'Karier & Industri' | 'Info'
+type Category = 'Tanya Jawab' | 'Materi' | 'Tugas' | 'Ujian' | 'Diskusi' | 'Karier' | 'Teknologi' | 'Bahasa' | 'Info' | 'Lainnya'
 type UserKind = 'Mahasiswa' | 'Alumni' | 'Kampus'
 type PostStatus = 'pending' | 'approved' | 'rejected'
 interface User { id: string; name: string; username: string; email: string; passHash: string; salt: string; role: Role; semester: number; verified: boolean; trusted?: boolean; kind: UserKind; level?: string; adminVerified?: boolean; bio?: string }
@@ -29,26 +29,28 @@ const CLASS_FOLLOWER_THRESHOLD = 50
 const followerCount = (db: DB, id: string) => db.follows[id]?.length ?? 0
 const canOpenClass = (db: DB, u: User | null) => !!u && (u.trusted || u.role !== 'user' || followerCount(db, u.id) >= CLASS_FOLLOWER_THRESHOLD)
 const COURSES = [
-  { code: 'COMP6047001', name: 'Algorithm and Programming', sem: 1 },
-  { code: 'COMP6100001', name: 'Data Structures', sem: 2 },
-  { code: 'COMP6570001', name: 'Database Systems', sem: 3 },
-  { code: 'COMP6598001', name: 'Web Programming', sem: 4 },
-  { code: 'COMP6721001', name: 'Software Engineering', sem: 5 },
-  { code: 'COMP6800001', name: 'Artificial Intelligence', sem: 6 },
-  { code: 'MATH6030001', name: 'Discrete Mathematics', sem: 1 },
-  { code: 'STAT6178001', name: 'Basic Statistics', sem: 2 },
-  { code: 'ISYS6309001', name: 'Information Systems Analysis', sem: 4 },
-  { code: 'ENTR6005001', name: 'Entrepreneurship', sem: 5 },
+  { code: 'Pemrograman', name: 'Pemrograman', sem: 1 },
+  { code: 'Struktur Data', name: 'Struktur Data', sem: 2 },
+  { code: 'Basis Data', name: 'Basis Data', sem: 3 },
+  { code: 'Web', name: 'Web', sem: 4 },
+  { code: 'Matematika', name: 'Matematika', sem: 1 },
+  { code: 'Statistik', name: 'Statistik', sem: 2 },
+  { code: 'Teknologi', name: 'Teknologi', sem: 6 },
+  { code: 'Karier', name: 'Karier', sem: 5 },
+  { code: 'Bahasa Inggris', name: 'Bahasa Inggris', sem: 1 },
+  { code: 'Umum', name: 'Umum', sem: 1 },
 ]
-const CATEGORIES: Category[] = ['Tanya Jawab', 'Materi', 'Tugas', 'Ujian', 'Diskusi', 'Karier & Industri', 'Info']
+const CATEGORIES: Category[] = ['Tanya Jawab', 'Materi', 'Tugas', 'Ujian', 'Diskusi', 'Karier', 'Teknologi', 'Bahasa', 'Info', 'Lainnya']
 const isApproved = (p: Post) => p.status === 'approved'
 const autoApprove = (u: User) => u.trusted || u.role !== 'user' || u.kind === 'Alumni'
 const isQuestion = (p: Post) => p.category === 'Tanya Jawab'
 const KEY = 'ruangmateri-binusian-v2'
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
-async function hash(pw: string, salt: string) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pw))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+async function api(payload: Record<string, unknown>) {
+  const r = await fetch('/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok) throw Object.assign(new Error(data.error || 'Terjadi gangguan. Coba lagi.'), { data })
+  return data
 }
 const ago = (t: number) => {
   const m = Math.max(1, Math.round((Date.now() - t) / 60000))
@@ -66,77 +68,37 @@ const notify = (d: DB, userId: string, icon: string, text: string, route: string
   d.notifications.unshift({ id: uid(), userId, icon, text, route, read: false, createdAt: Date.now() })
 }
 
-async function seedDB(): Promise<DB> {
-  const mk = async (name: string, username: string, email: string, pw: string, role: Role, semester: number, kind: UserKind, level: string): Promise<User> => {
-    const salt = uid()
-    return { id: uid(), name, username, email, salt, passHash: await hash(pw, salt), role, semester, verified: true, kind, level, adminVerified: true }
-  }
-  const admin = await mk('Admin Komunitas', 'admin.ruang', 'admin@binus.ac.id', 'admin123', 'admin', 7, 'Kampus', 'Institusi Kampus')
-  const mod = await mk('Moderator Ruang', 'mod.ruang', 'moderator@binus.ac.id', 'mod12345', 'moderator', 6, 'Mahasiswa', 'Senior')
-  const mhs = await mk('Mahasiswa Contoh', 'mahasiswa.contoh', 'mahasiswa@binus.ac.id', 'mhs12345', 'user', 3, 'Mahasiswa', 'Junior')
-  const nadia = await mk('Nadia Contoh', 'nadia.contoh', 'nadia@binus.ac.id', 'nadia123', 'user', 4, 'Mahasiswa', 'Senior'); nadia.trusted = true
-  const raka = await mk('Raka Alumni Contoh', 'raka.alumni', 'alumni@binus.ac.id', 'alumni123', 'user', 8, 'Alumni', 'Alumni Praktisi'); raka.trusted = true
-  const sari = await mk('Sari Contoh', 'sari.contoh', 'sari@binus.ac.id', 'sari12345', 'user', 1, 'Mahasiswa', 'Freshman')
-  const now = Date.now(), H = 3600000
-  const P = (p: Partial<Post> & Pick<Post, 'id' | 'title' | 'body' | 'course' | 'category' | 'semester' | 'authorId' | 'createdAt'>): Post =>
-    ({ tags: [], status: 'approved', scope: 'Akademik', seed: true, ...p })
-  const posts: Post[] = [
-    P({ id: 'p1', title: '[Contoh] Kenapa pointer ke array bikin bingung? Bedanya apa sih?', body: 'Aku sudah baca slide dua kali tapi masih ketuker antara pointer, array, dan alamat memori. Ada yang bisa jelasin pakai analogi sederhana plus contoh deklarasi yang benar? Besok ada kuis.', course: 'COMP6047001', category: 'Tanya Jawab', semester: 1, authorId: sari.id, createdAt: now - 2 * H, tags: ['pointer', 'kuis'] }),
-    P({ id: 'p2', title: '[Contoh] Ringkasan normalisasi 1NF sampai 3NF buat belajar bareng', body: 'Urutan cek yang kupakai: pisahkan atribut berulang (1NF), hilangkan dependensi parsial (2NF), hilangkan dependensi transitif (3NF). Lampirkan contoh tabel kalian di komentar, kita bedah bareng.', course: 'COMP6570001', category: 'Materi', semester: 3, authorId: nadia.id, createdAt: now - 5 * H, tags: ['normalisasi', 'erd'] }),
-    P({ id: 'p3', title: '[Contoh] Kapan pakai hash map, kapan tree? Tugas struktur data', body: 'Lagi ngerjain latihan struktur data. Untuk data yang sering dicari tapi jarang diubah, hash map selalu menang? Bagaimana kalau butuh urutan terurut dan range query?', course: 'COMP6100001', category: 'Tanya Jawab', semester: 2, authorId: mhs.id, createdAt: now - 8 * H, tags: ['hashmap', 'tree'] }),
-    P({ id: 'p4', title: '[Contoh] Dari teori Software Engineering ke praktik industri', body: 'Di kuliah kita belajar requirement dan UML. Di industri, yang paling terasa beda adalah negosiasi scope dan dokumentasi keputusan. Tanya apa saja soal transisi kuliah ke kerja, saya jawab dari pengalaman.', course: 'COMP6721001', category: 'Karier & Industri', semester: 5, authorId: raka.id, createdAt: now - 12 * H, tags: ['industri', 'alumni'], scope: 'Non-akademik' }),
-    P({ id: 'p5', title: '[Contoh] Validasi form tanpa library, struktur yang rapi gimana?', body: 'Tugas web programming minggu ini minta validasi form manual. Lebih rapi pakai satu fungsi validator per field atau satu skema besar? Tolong jangan kirim jawaban jadi, cukup arah dan alasannya saja ya.', course: 'COMP6598001', category: 'Tugas', semester: 4, authorId: mhs.id, createdAt: now - 20 * H, tags: ['validasi', 'form'] }),
-    P({ id: 'p6', title: '[Contoh] Strategi belajar UTS statistik dasar dalam 3 hari', body: 'Bagi materi jadi tiga blok: deskriptif, peluang, distribusi. Kerjakan soal lama dengan timer, lalu catat jenis kesalahanmu. Yang paling sering salah biasanya bukan hitungan, tapi membaca soalnya.', course: 'STAT6178001', category: 'Ujian', semester: 2, authorId: nadia.id, createdAt: now - 30 * H, tags: ['uts', 'strategi'] }),
-    P({ id: 'p7', title: '[Contoh] Kelompok belajar matematika diskrit akhir pekan', body: 'Kami bikin kelompok belajar kecil tiap akhir pekan di perpustakaan kampus, fokus logika dan induksi. Terbuka untuk semester 1, bawa soal yang belum paham. Ini info contoh, sesuaikan jadwal aslinya di komentar.', course: 'MATH6030001', category: 'Info', semester: 1, authorId: mod.id, createdAt: now - 44 * H, tags: ['belajar-bareng'] }),
-    P({ id: 'p8', title: '[Contoh] AI generatif untuk belajar, batas sehatnya di mana?', body: 'Memakai AI untuk menjelaskan konsep terasa membantu, tapi untuk mengerjakan tugas utuh jelas melanggar integritas akademik. Di mana batas sehat menurut kalian? Bahas dengan sopan dan contoh nyata.', course: 'COMP6800001', category: 'Diskusi', semester: 6, authorId: nadia.id, createdAt: now - 70 * H, tags: ['etika', 'ai'] }),
-    P({ id: 'p9', title: '[Contoh] Pitch deck: struktur 10 slide yang masuk akal', body: 'Masalah, solusi, pasar, produk, model bisnis, traksi, kompetisi, tim, keuangan, kebutuhan. Satu pesan per slide. Slide mana yang paling susah menurut kelompok kalian?', course: 'ENTR6005001', category: 'Tugas', semester: 5, authorId: mhs.id, createdAt: now - 96 * H, tags: ['pitch', 'startup'] }),
-  ]
-  const comments: Comment[] = [
-    { id: 'c1', postId: 'p1', authorId: nadia.id, body: 'Anggap array itu deretan loker, pointer itu kertas berisi nomor lokernya. Array menunjuk loker pertama, pointer bisa kamu pindah ke loker mana pun. Deklarasi int *p artinya p menyimpan alamat, *p artinya isi di alamat itu.', createdAt: now - 1 * H },
-    { id: 'c2', postId: 'p1', authorId: raka.id, body: 'Tambahan dari praktik: jebakan kuis biasanya beda sizeof(array) vs sizeof(pointer). Di fungsi, array berubah jadi pointer, ukurannya jadi ukuran alamat.', createdAt: now - 1 * H },
-    { id: 'c3', postId: 'p3', authorId: nadia.id, body: 'Kalau butuh range query, tree lebih masuk akal. Hash map menang di lookup persis.', createdAt: now - 6 * H },
-    { id: 'c4', postId: 'p5', authorId: mod.id, body: 'Ingat aturan forum: diskusi arah boleh, jawaban tugas jadi tidak boleh ya.', createdAt: now - 15 * H },
-  ]
-  posts[0].bestAnswerId = 'c1'
-  const classes: Kelas[] = [
-    { id: 'k1', name: '[Contoh] Kelas Bedah Algoritma', desc: 'Latihan soal algoritma tiap minggu, dibahas pelan-pelan dari konsep sampai kode. Cocok buat persiapan kuis dan UTS.', course: 'COMP6047001', ownerId: nadia.id, createdAt: now - 80 * H, seed: true, schedule: 'Sabtu 10.00-11.30 WIB', capacity: 30, price: 0, materials: ['Slide pointer & array (ringkasan)', 'Latihan soal minggu 1'] },
-    { id: 'k2', name: '[Contoh] Kelas Database Santai', desc: 'ERD, normalisasi, dan SQL dasar dengan contoh tabel nyata, dibimbing alumni praktisi data.', course: 'COMP6570001', ownerId: raka.id, createdAt: now - 60 * H, seed: true, schedule: 'Minggu 13.00-14.30 WIB', capacity: 25, price: 50000, materials: ['Checklist normalisasi', 'Contoh ERD toko online'] },
-  ]
-  posts[1].classId = 'k2'
-  return {
-    users: [admin, mod, mhs, nadia, raka, sari], posts, comments, classes,
-    votes: { p1: [mhs.id, mod.id, nadia.id], p2: [mhs.id, admin.id, mod.id], p4: [mhs.id, nadia.id, sari.id], p6: [mhs.id] },
-    downvotes: {},
-    follows: { [nadia.id]: [mhs.id, mod.id, sari.id], [raka.id]: [mhs.id, nadia.id], [mhs.id]: [nadia.id] },
-    courseFollows: { COMP6047001: [sari.id], COMP6570001: [mhs.id] },
-    classMembers: { k1: [nadia.id, mhs.id, sari.id], k2: [raka.id, nadia.id] },
-    bookings: { k1: [{ userId: sari.id, status: 'terdaftar', createdAt: now - 20 * H }], k2: [{ userId: mhs.id, status: 'menunggu-pembayaran', createdAt: now - 10 * H }] },
-    bookmarks: {}, notifications: [], snapshots: [],
-    audit: [{ id: 'a1', actorId: admin.id, action: 'trusted_granted', target: 'u/nadia.contoh', reason: 'Contoh pengguna trusted', createdAt: now - 81 * H }],
-  }
-}
 type Ctx = { db: DB; me: User | null; update: (fn: (d: DB) => DB) => void; go: (r: string) => void; say: (t: string, err?: boolean) => void; needLogin: () => void }
 
 export default function App() {
   const [db, setDb] = useState<DB | null>(null)
-  const [session, setSession] = useState<string | null>(() => localStorage.getItem(KEY + '-session'))
+  const [session, setSessionState] = useState<string | null>(() => localStorage.getItem(KEY + '-me'))
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(KEY + '-token'))
+  const versionRef = useRef(0)
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [route, setRoute] = useState(location.hash.slice(2) || '')
   const [theme, setTheme] = useState(localStorage.getItem(KEY + '-theme') || 'dark')
   const [toasts, setToasts] = useState<{ id: string; text: string; err?: boolean }[]>([])
   const [loading, setLoading] = useState(true)
   const [drawer, setDrawer] = useState(false)
   const [topQ, setTopQ] = useState('')
+  const setSession = (id: string | null, tok?: string | null) => {
+    setSessionState(id)
+    if (id) localStorage.setItem(KEY + '-me', id); else localStorage.removeItem(KEY + '-me')
+    if (tok !== undefined) { setToken(tok); if (tok) localStorage.setItem(KEY + '-token', tok); else localStorage.removeItem(KEY + '-token') }
+  }
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.dataset.themeReady = 'true'
     localStorage.setItem(KEY + '-theme', theme)
   }, [theme])
   useEffect(() => {
-    const raw = localStorage.getItem(KEY)
-    if (raw) { try { setDb(JSON.parse(raw)); setTimeout(() => setLoading(false), 650); return } catch { /* reseed */ } }
-    seedDB().then((d) => { setDb(d); localStorage.setItem(KEY, JSON.stringify(d)); setTimeout(() => setLoading(false), 650) })
+    api({ action: 'state', token: localStorage.getItem(KEY + '-token') })
+      .then((d) => { versionRef.current = d.version; setDb(d.db); setSessionState(d.meId); if (!d.meId) setSession(null, null) })
+      .catch(() => say('Gagal memuat data server. Periksa koneksi lalu muat ulang.', true))
+      .finally(() => setTimeout(() => setLoading(false), 350))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useEffect(() => { if (db) localStorage.setItem(KEY, JSON.stringify(db)) }, [db])
   useEffect(() => {
     const on = () => { setRoute(location.hash.slice(2) || ''); setDrawer(false); scrollTo({ top: 0 }) }
     addEventListener('hashchange', on); return () => removeEventListener('hashchange', on)
@@ -148,7 +110,25 @@ export default function App() {
     setToasts((t) => [...t.filter((x) => x.text !== text).slice(-2), { id, text, err }])
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3400)
   }
-  const update = (fn: (d: DB) => DB) => setDb((d) => (d ? fn(structuredClone(d)) : d))
+  const update = (fn: (d: DB) => DB) => setDb((d) => {
+    if (!d) return d
+    const next = fn(structuredClone(d))
+    if (token) {
+      if (syncTimer.current) clearTimeout(syncTimer.current)
+      syncTimer.current = setTimeout(() => {
+        api({ action: 'mutate', token, baseVersion: versionRef.current, db: next })
+          .then((r) => { versionRef.current = r.version })
+          .catch((e) => {
+            if (e.data?.db) { versionRef.current = e.data.version; setDb(e.data.db); say('Data diperbarui dari server, perubahan terakhir perlu diulang.', true) }
+            else say(e.message || 'Gagal menyimpan ke server.', true)
+          })
+      }, 250)
+    }
+    return next
+  })
+  const applyServer = (d: { version: number; db: DB; meId: string; token?: string }) => {
+    versionRef.current = d.version; setDb(d.db); setSession(d.meId, d.token ?? token)
+  }
   const needLogin = () => { say('Masuk dulu untuk melanjutkan.', true); go('masuk') }
   if (!db) return <div className="boot">Memuat RuangMateri…</div>
   const ctx: Ctx = { db, me, update, go, say, needLogin }
@@ -162,21 +142,21 @@ export default function App() {
   else if (parts[0] === 'cari') view = <SearchPage {...ctx} initialQ={decodeURIComponent(route.split('q=')[1] ?? '')} />
   else if (parts[0] === 'kelas') view = <Classes {...ctx} />
   else if (parts[0] === 'kelas-detail' && parts[1]) view = <ClassDetail {...ctx} id={parts[1]} />
-  else if (parts[0] === 'buka-kelas') view = me ? <OpenClass {...ctx} me={me} /> : <Auth db={db} update={update} setSession={setSession} go={go} say={say} />
+  else if (parts[0] === 'buka-kelas') view = me ? <OpenClass {...ctx} me={me} /> : <Auth applyServer={applyServer} go={go} say={say} />
   else if (parts[0] === 'notifikasi') view = <Notifications {...ctx} />
   else if (parts[0] === 'tersimpan') view = <Bookmarks {...ctx} loading={loading} />
   else if (parts[0] === 'tentang') view = <About go={go} />
   else if (parts[0] === 'aturan') view = <Rules />
-  else if (parts[0] === 'baru') view = me ? <PostForm {...ctx} me={me} /> : <Auth db={db} update={update} setSession={setSession} go={go} say={say} />
-  else if (parts[0] === 'edit' && parts[1]) view = me ? <PostForm {...ctx} me={me} editId={parts[1]} /> : <Auth db={db} update={update} setSession={setSession} go={go} say={say} />
-  else if (parts[0] === 'masuk' || parts[0] === 'daftar') view = <Auth db={db} update={update} setSession={setSession} go={go} say={say} initial={parts[0]} />
-  else if (parts[0] === 'lupa') view = <Forgot db={db} update={update} go={go} say={say} />
+  else if (parts[0] === 'baru') view = me ? <PostForm {...ctx} me={me} /> : <Auth applyServer={applyServer} go={go} say={say} />
+  else if (parts[0] === 'edit' && parts[1]) view = me ? <PostForm {...ctx} me={me} editId={parts[1]} /> : <Auth applyServer={applyServer} go={go} say={say} />
+  else if (parts[0] === 'masuk' || parts[0] === 'daftar') view = <Auth applyServer={applyServer} go={go} say={say} initial={parts[0]} />
+  else if (parts[0] === 'lupa') view = <Forgot go={go} say={say} />
   else if (parts[0] === 'moderasi') view = <Moderation {...ctx} />
   else if (parts[0] === 'profil' && parts[1]) view = <Profile {...ctx} username={parts[1]} />
   else view = <Feed {...ctx} loading={loading} />
 
   const navItems: [string, string, string][] = [
-    ['', '⌂', 'Beranda'], ['matkul', '▦', 'Mata Kuliah'], ['kelas', '🎓', 'Kelas'],
+    ['', '⌂', 'Beranda'], ['matkul', '▦', 'Topik'], ['kelas', '🎓', 'Kelas'],
     ['tersimpan', '🔖', 'Tersimpan'], ['notifikasi', '🔔', 'Notifikasi'],
     ['tentang', '◎', 'Tentang & SDG 4'], ['aturan', '§', 'Aturan'],
     ...(me && me.role !== 'user' ? [['moderasi', '🛡', 'Moderasi & Admin'] as [string, string, string]] : []),
@@ -200,18 +180,8 @@ export default function App() {
           </button>
         ))}
       </>}
-      <div className="nav-section">Kategori</div>
-      {CATEGORIES.map((c) => (
-        <button key={c} className="nav-item" onClick={() => go('cari?q=&kat=' + encodeURIComponent(c))}><span className="nav-ico">#</span>{c}</button>
-      ))}
-      <div className="side-note"><b>SDG 4 · Quality Education</b>
-        <p>Sharing information &amp; knowledge hub mahasiswa dan alumni Binusian lintas angkatan. Komunitas tidak resmi, bukan situs resmi BINUS University.</p></div>
     </>
   )
-  const trending = db.posts.filter((p) => isApproved(p) && !p.hidden)
-    .sort((a, b) => (db.votes[b.id]?.length ?? 0) - (db.votes[a.id]?.length ?? 0)).slice(0, 4)
-  const helpers = db.users.map((u) => ({ u, n: db.comments.filter((c) => c.authorId === u.id).length + db.posts.filter((p) => p.bestAnswerId && db.comments.find((c) => c.id === p.bestAnswerId)?.authorId === u.id).length * 3 }))
-    .filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 4)
   return (
     <div className="shell">
       <header className="topbar"><div className="topbar-inner">
@@ -224,7 +194,7 @@ export default function App() {
         </div>
         <form className="top-search" onSubmit={(e) => { e.preventDefault(); go('cari?q=' + encodeURIComponent(topQ)) }}>
           <span aria-hidden="true">⌕</span>
-          <input value={topQ} onChange={(e) => setTopQ(e.target.value)} placeholder="Cari pertanyaan, materi, mata kuliah, orang…" aria-label="Cari" />
+          <input value={topQ} onChange={(e) => setTopQ(e.target.value)} placeholder="Cari pertanyaan, materi, topik, orang…" aria-label="Cari" />
           <span className="kbd-hint hide-mobile">Enter</span>
         </form>
         <div className="top-actions">
@@ -233,7 +203,7 @@ export default function App() {
           <button className="btn primary hide-mobile" onClick={() => (me ? go('baru') : needLogin())}>＋ Buat Postingan</button>
           {me ? <>
             <button className="avatar" title={'u/' + me.username} onClick={() => go('profil/' + me.username)}>{me.name.slice(0, 2).toUpperCase()}</button>
-            <button className="btn ghost hide-mobile" onClick={() => { setSession(null); localStorage.removeItem(KEY + '-session'); say('Sudah keluar. Sampai jumpa!'); go('') }}>Keluar</button>
+            <button className="btn ghost hide-mobile" onClick={() => { setSession(null, null); say('Sudah keluar. Sampai jumpa!'); go('') }}>Keluar</button>
           </> : <button className="btn primary" onClick={() => go('masuk')}>Masuk</button>}
         </div>
       </div></header>
@@ -242,33 +212,20 @@ export default function App() {
           <aside className="left-col"><div className="sticky-rail">{sidebar}</div></aside>
           <div className="workspace">
             <main className="center-col" key={route}>{view}
-              <p className="footer-note">RuangMateri · Knowledge Hub for Binusian · SDG 4 Quality Education<br />Komunitas tidak resmi. Prototipe: data tersimpan di browser ini.</p>
+              <p className="footer-note">RuangMateri · Knowledge Hub for Binusian · SDG 4 Quality Education<br />Komunitas tidak resmi. Data tersimpan di server dan sinkron antarperangkat.</p>
             </main>
             <aside className="right-col"><div className="right-rail">
               <section className="widget">
                 <div className="about-hero">RuangMateri</div>
                 <h3>Tentang komunitas</h3>
-                <p className="muted small" style={{ margin: 0 }}>Bertanya saat tidak paham, dibantu alumni, Binusian, dan sesama mahasiswa. Materi praktis lintas angkatan, menjembatani teori ke industri.</p>
+                <p className="muted small" style={{ margin: 0 }}>Bertanya saat tidak paham, dibantu alumni dan sesama pembelajar. Terbuka untuk semua.</p>
                 <p className="small" style={{ margin: '.7rem 0' }}><b>{db.users.length}</b> anggota · <b>{db.posts.filter((p) => isApproved(p)).length}</b> postingan · <b>{db.classes.length}</b> kelas</p>
                 <button className="btn primary big" onClick={() => (me ? go('baru') : needLogin())}>Tanya / Bagikan Materi</button>
-              </section>
-              <section className="widget"><h3>🔥 Sedang ramai</h3>
-                {trending.map((p) => <button key={p.id} className="rail-row" onClick={() => go('post/' + p.id)}>
-                  <span>{p.title.replace('[Contoh] ', '')}<small>r/{courseSlug(p.course)} · {db.votes[p.id]?.length ?? 0} dukungan</small></span></button>)}
-              </section>
-              <section className="widget"><h3>🏅 Penjawab teratas</h3>
-                {helpers.map(({ u, n }) => <button key={u.id} className="rail-row" onClick={() => go('profil/' + u.username)}>
-                  <span>u/{u.username}{u.trusted ? ' ✓' : ''}<small>{u.kind}{u.level ? ' · ' + u.level : ''}</small></span><b>{n}</b></button>)}
               </section>
               <section className="widget"><h3>🎓 Kelas terbuka</h3>
                 {db.classes.slice(0, 3).map((k) => <button key={k.id} className="rail-row" onClick={() => go('kelas-detail/' + k.id)}>
                   <span>{k.name.replace('[Contoh] ', '')}<small>{k.schedule} · {rupiah(k.price)}</small></span></button>)}
                 <button className="link-btn" onClick={() => go('kelas')}>Lihat semua kelas →</button>
-              </section>
-              <section className="widget"><h3>Aturan singkat</h3>
-                <ul className="rules"><li>Diskusi dan arah belajar boleh, jawaban tugas jadi tidak.</li>
-                <li>Jangan unggah materi bajakan atau data pribadi.</li><li>Sebut sumber ringkasan buatanmu.</li>
-                <li>Tandai jawaban terbaik yang membantumu.</li><li>Sopan ke sesama Binusian.</li></ul>
               </section>
             </div></aside>
           </div>
@@ -484,7 +441,7 @@ function SearchPage({ initialQ, ...ctx }: Ctx & { initialQ: string }) {
         <div className="search-box"><span>⌕</span><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pertanyaan, materi, mata kuliah, kelas, orang…" aria-label="Cari" /></div>
       </section>
       <div className="filters"><div className="chips">
-        {['Semua', 'Postingan', 'Kelas', 'Mata Kuliah', 'Profil'].map((t) => <button key={t} className={scopeTab === t ? 'chip active' : 'chip'} onClick={() => setScopeTab(t)}>{t}</button>)}
+        {['Semua', 'Postingan', 'Kelas', 'Topik', 'Profil'].map((t) => <button key={t} className={scopeTab === t ? 'chip active' : 'chip'} onClick={() => setScopeTab(t)}>{t}</button>)}
       </div>
       <div className="chips small">{['Semua', ...CATEGORIES].map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}</div></div>
       {(scopeTab === 'Semua' || scopeTab === 'Postingan') && <>
@@ -496,8 +453,8 @@ function SearchPage({ initialQ, ...ctx }: Ctx & { initialQ: string }) {
         {classes.map((k) => <ClassCard key={k.id} k={k} ctx={ctx} />)}
         {!classes.length && <div className="card empty">Tidak ada kelas cocok.</div>}
       </>}
-      {(scopeTab === 'Semua' || scopeTab === 'Mata Kuliah') && <>
-        <h2 className="section-title">Mata Kuliah ({courses.length})</h2>
+      {(scopeTab === 'Semua' || scopeTab === 'Topik') && <>
+        <h2 className="section-title">Topik ({courses.length})</h2>
         <div className="course-grid">{courses.map((c) => <button key={c.code} className="course-card" onClick={() => ctx.go('matkul-detail/' + c.code)}>
           <small>{c.code} · Semester {c.sem}</small><h3>r/{courseSlug(c.code)}</h3><p>{ctx.db.posts.filter((p) => p.course === c.code && isApproved(p)).length} postingan</p></button>)}</div>
       </>}
@@ -649,7 +606,9 @@ function PostForm({ me, editId, ...ctx }: Ctx & { me: User; editId?: string }) {
       <label>Judul<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Contoh: Kenapa normalisasi 2NF masih redundan?" />
         {touched && title.trim().length < 8 && <span className="hint err">Judul minimal 8 karakter.</span>}</label>
       <div className="grid2">
-        <label>Mata kuliah<select value={course} onChange={(e) => setCourse(e.target.value)}>{COURSES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label>Topik / mata kuliah<input value={course} list="topik-list" onChange={(e) => setCourse(e.target.value)} placeholder="Tulis topik bebas, mis. Kalkulus" />
+          <datalist id="topik-list">{COURSES.map((c) => <option key={c.code} value={c.name} />)}</datalist>
+          <span className="hint neutral">Topik bebas, tidak dibatasi daftar.</span></label>
         <label>Kategori<select value={category} onChange={(e) => setCategory(e.target.value as Category)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label>Lingkup<select value={scope} onChange={(e) => setScope(e.target.value as 'Akademik' | 'Non-akademik')}><option>Akademik</option><option>Non-akademik</option></select></label>
         <label>Semester<select value={semester} onChange={(e) => setSemester(Number(e.target.value))}>{[1,2,3,4,5,6,7,8].map((s) => <option key={s} value={s}>Semester {s}</option>)}</select></label>
@@ -668,9 +627,9 @@ function Courses(ctx: Ctx) {
   const [q, setQ] = useState('')
   const list = COURSES.filter((c) => (c.name + c.code).toLowerCase().includes(q.toLowerCase()))
   return (<>
-    <section className="hero"><p className="eyebrow">Mata Kuliah</p><h1>Pilih ruang diskusimu</h1>
-      <p>Setiap mata kuliah punya ruang tanya jawab sendiri. Ikuti untuk dapat notifikasi postingan baru.</p>
-      <div className="search-box"><span>⌕</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau kode mata kuliah…" /></div></section>
+    <section className="hero"><p className="eyebrow">Topik</p><h1>Pilih ruang diskusimu</h1>
+      <p>Setiap topik punya ruang tanya jawab sendiri. Topik baru bisa kamu buat saat posting. Ikuti untuk dapat notifikasi postingan baru.</p>
+      <div className="search-box"><span>⌕</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari topik…" /></div></section>
     <div className="course-grid">{list.map((c) => {
       const n = ctx.db.posts.filter((p) => p.course === c.code && isApproved(p) && !p.hidden).length
       const un = ctx.db.posts.filter((p) => p.course === c.code && isQuestion(p) && !p.bestAnswerId && isApproved(p)).length
@@ -755,7 +714,9 @@ function OpenClass({ me, ...ctx }: Ctx & { me: User }) {
       <p className="muted">Kamu memenuhi syarat{me.trusted ? ' lewat badge Trusted' : followers >= CLASS_FOLLOWER_THRESHOLD ? ` lewat ${followers} follower` : ' lewat role moderator/admin'}. Kelas bisa gratis atau berbayar; pembayaran manual di luar platform.</p>
       <label>Nama kelas<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Contoh: Kelas Bedah Algoritma" /></label>
       <div className="grid2">
-        <label>Mata kuliah<select value={course} onChange={(e) => setCourse(e.target.value)}>{COURSES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label>Topik / mata kuliah<input value={course} list="topik-list" onChange={(e) => setCourse(e.target.value)} placeholder="Tulis topik bebas, mis. Kalkulus" />
+          <datalist id="topik-list">{COURSES.map((c) => <option key={c.code} value={c.name} />)}</datalist>
+          <span className="hint neutral">Topik bebas, tidak dibatasi daftar.</span></label>
         <label>Jadwal<input value={schedule} onChange={(e) => setSchedule(e.target.value)} placeholder="Sabtu 10.00-11.30 WIB" /></label>
         <label>Kapasitas kursi<input type="number" min={1} max={500} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} /></label>
         <label>Harga per kursi (Rp, 0 = gratis)<input type="number" min={0} step={5000} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
@@ -943,10 +904,10 @@ function useDebounced<T>(value: T, ms = 500): T {
   return v
 }
 function EmailField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const domains = ['@binus.ac.id', '@gmail.com', '@outlook.com', '@microsoft.com']
+  const domains = ['@gmail.com', '@outlook.com', '@microsoft.com', '@binus.ac.id']
   const at = value.indexOf('@')
   const local = at >= 0 ? value.slice(0, at) : value
-  const domain = at >= 0 ? value.slice(at) : '@binus.ac.id'
+  const domain = at >= 0 ? value.slice(at) : '@gmail.com'
   const [custom, setCustom] = useState(!domains.includes(domain))
   const debounced = useDebounced(value)
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(debounced)
@@ -966,14 +927,14 @@ function EmailField({ value, onChange }: { value: string; onChange: (v: string) 
       </div>
       <div className="chips small">
         {domains.map((d) => <button type="button" key={d} className={!custom && domain === d ? 'chip active' : 'chip'}
-          onClick={() => { setCustom(false); onChange(local + d) }}>{d === '@binus.ac.id' ? 'Binusian' : d.slice(1).replace('.com', '')}</button>)}
+          onClick={() => { setCustom(false); onChange(local + d) }}>{d === '@binus.ac.id' ? 'Binusian' : d.slice(1).replace('.com', '').replace(/^./, (c) => c.toUpperCase())}</button>)}
         <button type="button" className={custom ? 'chip active' : 'chip'} onClick={() => setCustom(true)}>Organisasi</button>
       </div>
       {local.length > 0 && (typo
         ? <span className="hint err" aria-live="polite">Domain sepertinya salah ketik. Maksudmu {debounced.replace(/\.(coo|con|cm|vom)$/, '.com')}?</span>
         : valid
           ? <span className="hint ok" aria-live="polite">✓ Format email benar. Ini tidak memeriksa keberadaan akun.</span>
-          : <span className="hint neutral" aria-live="polite">Email Binusian memakai @binus.ac.id, atau tempel email lengkap.</span>)}
+          : <span className="hint neutral" aria-live="polite">Semua email boleh: Gmail, Outlook, Microsoft, Binusian, atau organisasi. Tempel email lengkap juga bisa.</span>)}
     </div>
   )
 }
@@ -1007,71 +968,55 @@ function AuthBrand() {
   )
 }
 
-function Auth({ db, update, setSession, go, say, initial }: {
-  db: DB; update: Ctx['update']; setSession: (s: string) => void; go: Ctx['go']; say: Ctx['say']; initial?: string
+function Auth({ applyServer, go, say, initial }: {
+  applyServer: (d: { version: number; db: DB; meId: string; token?: string }) => void; go: Ctx['go']; say: Ctx['say']; initial?: string
 }) {
   const [mode, setMode] = useState(initial === 'daftar' ? 'daftar' : 'masuk')
   const [name, setName] = useState(''); const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('@binus.ac.id'); const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('')
+  const [email, setEmail] = useState('@gmail.com'); const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('')
   const [semester, setSemester] = useState(1); const [kind, setKind] = useState<UserKind>('Mahasiswa'); const [level, setLevel] = useState('Freshman')
-  const [otp, setOtp] = useState(''); const [pending, setPending] = useState<{ user: User; code: string; purpose: 'daftar' | '2fa' } | null>(null)
+  const [otp, setOtp] = useState(''); const [pending, setPending] = useState<{ email: string; code?: string; purpose: 'daftar' | '2fa' } | null>(null)
   const [use2fa, setUse2fa] = useState(true)
   const [error, setError] = useState('')
   const debouncedPw2 = useDebounced(pw2)
   const debouncedUsername = useDebounced(username)
   const score = pwScore(pw)
-  const finishLogin = (u: User) => {
-    update((d) => { audit(d, u.id, 'login_success', 'u/' + u.username); return d })
-    setSession(u.id); localStorage.setItem(KEY + '-session', u.id)
-    say('Selamat datang, ' + u.name + '.'); go('')
+  const finishLogin = (d: { version: number; db: DB; meId: string; token?: string }) => {
+    applyServer(d); say('Selamat datang di RuangMateri.'); go('')
   }
   const login = async () => {
     setError('')
-    const u = db.users.find((x) => x.email === email.toLowerCase())
-    if (!u || (await hash(pw, u.salt)) !== u.passHash) {
-      if (u) update((d) => { audit(d, u.id, 'login_failed', 'u/' + u.username); return d })
-      return setError('Email atau kata sandi salah. Periksa lagi, atau gunakan Lupa kata sandi.')
-    }
-    if (use2fa) {
-      const code = String(Math.floor(100000 + Math.random() * 900000))
-      setPending({ user: u, code, purpose: '2fa' }); setOtp('')
-      return say('Kode 2FA dibuat untuk ' + u.email + ' (mode demo prototipe, tampil di layar).')
-    }
-    finishLogin(u)
+    try {
+      const d = await api({ action: 'login', email: email.toLowerCase(), password: pw, use2fa })
+      if (d.needOtp) { setPending({ email: email.toLowerCase(), code: d.demoCode, purpose: d.purpose }); setOtp(''); say(d.emailed ? 'Kode dikirim ke email kamu.' : 'Kode dibuat (mode demo, tampil di layar).') }
+      else finishLogin(d)
+    } catch (e) { setError((e as Error).message) }
   }
   const register = async () => {
     setError('')
-    if (name.trim().length < 2) return setError('Nama belum diisi.')
-    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return setError('Username 3-32 karakter: huruf kecil, angka, titik, garis bawah.')
-    if (db.users.some((u) => u.username === username)) return setError('Username sudah dipakai. Coba yang lain.')
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Format email belum benar.')
-    if (db.users.some((u) => u.email === email.toLowerCase())) return setError('Email sudah terdaftar. Coba masuk, atau lupa kata sandi.')
-    if (pw.length < 8) return setError('Kata sandi minimal 8 karakter.')
     if (pw !== pw2) return setError('Konfirmasi kata sandi belum sama.')
-    const salt = uid()
-    const user: User = { id: uid(), name: name.trim(), username, email: email.toLowerCase(), salt, passHash: await hash(pw, salt), role: 'user', semester, verified: false, kind, level }
-    const code = String(Math.floor(100000 + Math.random() * 900000))
-    setPending({ user, code, purpose: 'daftar' }); setOtp('')
-    say('Kode verifikasi email dibuat (mode demo prototipe, tampil di layar).')
+    try {
+      const d = await api({ action: 'register', name, username, email: email.toLowerCase(), password: pw, semester, kind, level })
+      setPending({ email: email.toLowerCase(), code: d.demoCode, purpose: 'daftar' }); setOtp('')
+      say(d.emailed ? 'Kode verifikasi dikirim ke email kamu.' : 'Kode verifikasi dibuat (mode demo, tampil di layar).')
+    } catch (e) { setError((e as Error).message) }
   }
-  const verify = () => {
+  const verify = async () => {
     if (!pending) return
-    if (otp.trim() !== pending.code) return setError('Kode salah. Periksa 6 digitnya lalu coba lagi.')
     setError('')
-    if (pending.purpose === '2fa') { const u = pending.user; setPending(null); return finishLogin(u) }
-    const user = { ...pending.user, verified: true }
-    update((d) => { d.users.push(user); audit(d, user.id, 'user_registered', 'u/' + user.username); return d })
-    setPending(null); setSession(user.id); localStorage.setItem(KEY + '-session', user.id)
-    say('Akun terverifikasi. Selamat datang di RuangMateri, ' + user.name + '.'); go('')
+    try {
+      const d = await api({ action: pending.purpose === 'daftar' ? 'verify-register' : 'verify-login', email: pending.email, code: otp, purpose: pending.purpose })
+      setPending(null); finishLogin(d)
+    } catch (e) { setError((e as Error).message) }
   }
   if (pending) return (
     <div className="auth-wrap"><AuthBrand />
       <section className="auth-card">
         <h1>{pending.purpose === '2fa' ? 'Pemeriksaan keamanan ekstra (2FA)' : 'Verifikasi email Anda'}</h1>
         <p className="muted">{pending.purpose === '2fa'
-          ? <>Kata sandi benar. Masukkan kode 6 digit yang dikirim ke <b>{pending.user.email}</b> untuk menyelesaikan masuk.</>
-          : <>Ini verifikasi email satu kali, bukan 2FA. Masukkan kode 6 digit yang dikirim ke <b>{pending.user.email}</b>.</>}</p>
-        <div className="alert ok">Mode demo prototipe: kode kamu <b className="mono">{pending.code}</b>. Di versi produksi kode hanya dikirim ke email.</div>
+          ? <>Kata sandi benar. Masukkan kode 6 digit yang dikirim ke <b>{pending.email}</b> untuk menyelesaikan masuk.</>
+          : <>Ini verifikasi email satu kali, bukan 2FA. Masukkan kode 6 digit yang dikirim ke <b>{pending.email}</b>.</>}</p>
+        {pending.code && <div className="alert ok">Mode demo: kode kamu <b className="mono">{pending.code}</b>. Aktifkan RESEND_API_KEY agar kode hanya dikirim ke email.</div>}
         {error && <div className="alert err" role="alert">{error}</div>}
         <label>Kode 6 digit
           <input className="otp-input" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
@@ -1085,7 +1030,7 @@ function Auth({ db, update, setSession, go, say, initial }: {
     <div className="auth-wrap"><AuthBrand />
       <section className="auth-card">
         <h1>{mode === 'masuk' ? 'Masuk ke RuangMateri' : 'Daftar RuangMateri'}</h1>
-        <p className="muted" style={{ margin: 0 }}>{mode === 'masuk' ? 'Lanjut bertanya, menjawab, dan ikut kelas.' : 'Buat akun Binusian, alumni, atau kampus.'}</p>
+        <p className="muted" style={{ margin: 0 }}>{mode === 'masuk' ? 'Lanjut bertanya, menjawab, dan ikut kelas.' : 'Buat akun dengan email apa pun.'}</p>
         <div className="auth-tabs" role="tablist">
           <button role="tab" aria-selected={mode === 'masuk'} className={mode === 'masuk' ? 'active' : ''} onClick={() => { setMode('masuk'); setError('') }}>Masuk</button>
           <button role="tab" aria-selected={mode === 'daftar'} className={mode === 'daftar' ? 'active' : ''} onClick={() => { setMode('daftar'); setError('') }}>Daftar</button>
@@ -1142,41 +1087,36 @@ function Auth({ db, update, setSession, go, say, initial }: {
           {mode === 'masuk' ? <>Belum punya akun? <button className="link-btn" onClick={() => setMode('daftar')}>Daftar</button></>
             : <>Sudah punya akun? <button className="link-btn" onClick={() => setMode('masuk')}>Masuk</button></>}
         </p>
-        <p className="muted small">Akun contoh: mahasiswa@binus.ac.id / mhs12345 · admin@binus.ac.id / admin123</p>
+        <p className="muted small">Terbuka untuk semua: mahasiswa, alumni, dan pembelajar umum. Email apa pun boleh.</p>
       </section>
     </div>
   )
 }
 
-function Forgot({ db, update, go, say }: { db: DB; update: Ctx['update']; go: Ctx['go']; say: Ctx['say'] }) {
-  const [email, setEmail] = useState('@binus.ac.id')
+function Forgot({ go, say }: { go: Ctx['go']; say: Ctx['say'] }) {
+  const [email, setEmail] = useState('@gmail.com')
   const [step, setStep] = useState<'minta' | 'reset' | 'sukses'>('minta')
   const [code, setCode] = useState(''); const [otp, setOtp] = useState('')
   const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('')
   const [error, setError] = useState(''); const [cooldown, setCooldown] = useState(0)
   const debouncedPw2 = useDebounced(pw2)
   useEffect(() => { if (!cooldown) return; const t = setTimeout(() => setCooldown(cooldown - 1), 1000); return () => clearTimeout(t) }, [cooldown])
-  const request = () => {
+  const request = async () => {
     setError('')
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setError('Format email belum benar.')
-    const u = db.users.find((x) => x.email === email.toLowerCase())
-    const c = String(Math.floor(100000 + Math.random() * 900000))
-    setCode(u ? c : ''); setStep('reset'); setCooldown(60)
-    say('Jika email ini punya akun, kode reset akan dikirim. Akun Google masuk lewat Google.')
+    try {
+      const d = await api({ action: 'forgot', email: email.toLowerCase() })
+      setCode(d.demoCode || ''); setStep('reset'); setCooldown(60)
+      say('Jika email ini punya akun, kode reset akan dikirim.')
+    } catch (e) { setError((e as Error).message) }
   }
   const reset = async () => {
     setError('')
-    if (pw.length < 8) return setError('Kata sandi baru minimal 8 karakter.')
     if (pw !== pw2) return setError('Konfirmasi kata sandi belum sama.')
-    if (!code || otp.trim() !== code) return setError('Kode reset salah atau kedaluwarsa. Minta kode baru.')
-    const salt = uid(); const passHash = await hash(pw, salt)
-    update((d) => {
-      const u = d.users.find((x) => x.email === email.toLowerCase())!
-      u.salt = salt; u.passHash = passHash
-      audit(d, u.id, 'password_reset', 'u/' + u.username)
-      return d
-    })
-    setStep('sukses')
+    try {
+      await api({ action: 'reset', email: email.toLowerCase(), code: otp, password: pw })
+      setStep('sukses')
+    } catch (e) { setError((e as Error).message) }
   }
   return (
     <div className="auth-wrap"><AuthBrand />
@@ -1190,7 +1130,7 @@ function Forgot({ db, update, go, say }: { db: DB; update: Ctx['update']; go: Ct
         </>}
         {step === 'reset' && <>
           <p className="muted">Jika email ini punya akun, kode reset sudah dikirim ke <b>{email}</b>.</p>
-          {code && <div className="alert ok">Mode demo prototipe: kode reset kamu <b className="mono">{code}</b>.</div>}
+          {code && <div className="alert ok">Mode demo: kode reset kamu <b className="mono">{code}</b>.</div>}
           <label>Kode reset 6 digit<input className="otp-input" inputMode="numeric" maxLength={6} value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
             <span className="hint neutral">{otp.length}/6 digit terisi</span></label>

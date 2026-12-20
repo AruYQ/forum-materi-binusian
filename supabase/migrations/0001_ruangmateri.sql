@@ -1,7 +1,8 @@
 -- RuangMateri schema for a dedicated Supabase project (separate from Komplain Jabar).
--- Live backend currently: Vercel Function api/db.js + private Vercel Blob document.
--- Run this in the new Supabase project SQL editor when migrating; enable RLS and
--- expose writes only through RPC/service role, reads of approved content publicly.
+-- Run once in the dedicated RuangMateri Supabase project SQL editor.
+-- App storage: ruangmateri_state document row accessed only by the Vercel
+-- Function with the service-role key. Relational tables below are the
+-- normalized schema/ERD; RLS on, no public write policies.
 create extension if not exists pgcrypto;
 create table if not exists public.profiles (
   id uuid primary key, username text unique not null, display_name text not null,
@@ -57,3 +58,12 @@ create policy "approved posts public" on public.posts for select using (status='
 create policy "comments public" on public.comments for select using (true);
 create policy "classes public" on public.classes for select using (true);
 create policy "profiles public" on public.profiles for select using (true);
+
+-- Primary app state (seeded by api/db.js on first load after env is set).
+create table if not exists public.ruangmateri_state (
+  id int primary key check (id = 1),
+  version int not null default 1,
+  doc jsonb not null,
+  updated_at timestamptz not null default now());
+alter table public.ruangmateri_state enable row level security;
+-- No anon/authenticated policies: only service_role (server function) accesses it.

@@ -1,7 +1,8 @@
 // RuangMateri backend API (Vercel Function).
-// Storage: private Vercel Blob document khusus RuangMateri (terpisah total
-// dari Komplain Jabar). Skema relasional untuk migrasi Supabase ada di
-// supabase/migrations/0001_ruangmateri.sql.
+// Storage utama: Supabase Postgres project khusus RuangMateri
+// (tabel ruangmateri_state, akses service-role dari function ini saja),
+// terpisah total dari Komplain Jabar. Vercel Blob hanya fallback selama
+// env Supabase belum terpasang, agar live tidak putus saat migrasi.
 // Auth server-side: scrypt password hash, OTP hash + expiry + attempt limit,
 // sesi token HMAC. Email OTP via Resend bila RESEND_API_KEY terpasang;
 // tanpa itu, kode hanya ditampilkan bila ALLOW_DEMO_OTP=true (mode demo jujur).
@@ -57,7 +58,26 @@ function seed() {
   }
 }
 
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '')
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const hasSupabase = () => !!(SB_URL && SB_KEY)
+async function sbFetch(path, init = {}) {
+  const r = await fetch(SB_URL + '/rest/v1/' + path, {
+    ...init,
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  })
+  if (!r.ok) throw new Error('supabase_storage_unavailable_' + r.status)
+  return r
+}
 async function load() {
+  if (hasSupabase()) {
+    const r = await sbFetch('ruangmateri_state?id=eq.1&select=doc')
+    const rows = await r.json()
+    if (rows?.[0]?.doc?.db?.users) return rows[0].doc
+    const doc = seed()
+    await save(doc)
+    return doc
+  }
   try {
     const r = await get(PATH, { access: 'private', useCache: false })
     if (r?.stream) {
@@ -71,6 +91,14 @@ async function load() {
   return doc
 }
 async function save(doc) {
+  if (hasSupabase()) {
+    await sbFetch('ruangmateri_state', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ id: 1, version: doc.version, doc, updated_at: new Date().toISOString() }),
+    })
+    return
+  }
   await put(PATH, JSON.stringify(doc), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json', cacheControlMaxAge: 60 })
 }
 

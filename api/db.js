@@ -74,7 +74,14 @@ async function load() {
     const r = await sbFetch('ruangmateri_state?id=eq.1&select=doc')
     const rows = await r.json()
     if (rows?.[0]?.doc?.db?.users) return rows[0].doc
-    const doc = seed()
+    // First Supabase load: migrate the existing Blob document (accounts,
+    // posts) instead of reseeding, so nothing live is lost in the switch.
+    let doc = null
+    try {
+      const r = await get(PATH, { access: 'private', useCache: false })
+      if (r?.stream) { const d = JSON.parse(await new Response(r.stream).text()); if (d?.db?.users) doc = d }
+    } catch { /* no blob yet */ }
+    if (!doc) doc = seed()
     await save(doc)
     return doc
   }

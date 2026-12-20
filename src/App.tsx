@@ -70,6 +70,41 @@ const notify = (d: DB, userId: string, icon: string, text: string, route: string
 
 type Ctx = { db: DB; me: User | null; update: (fn: (d: DB) => DB) => void; go: (r: string) => void; say: (t: string, err?: boolean) => void; needLogin: () => void }
 
+const ICON_PATHS: Record<string, React.ReactNode> = {
+  home: <path d="M3 10.5L12 3l9 7.5M5.5 9v11h13V9" />,
+  grid: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
+  grad: <path d="M2.5 9L12 4.5 21.5 9 12 13.5zM6.5 11.5V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.5M21.5 9v5" />,
+  bookmark: <path d="M6.5 3.5h11V21L12 16.8 6.5 21z" />,
+  bell: <path d="M6 9.5a6 6 0 1 1 12 0c0 4.5 1.8 5.8 1.8 5.8H4.2S6 14 6 9.5M10 19.5a2.2 2.2 0 0 0 4 0" />,
+  shield: <path d="M12 3l7 2.8v5.4c0 4.8-3 7.9-7 9.8-4-1.9-7-5-7-9.8V5.8z" />,
+  search: <><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.4-4.4" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7" /></>,
+  moon: <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  up: <path d="M6 14.5L12 8l6 6.5" />,
+  down: <path d="M6 9.5L12 16l6-6.5" />,
+  msg: <path d="M21 12a8 8 0 0 1-8 8H4l2.2-2.9A8 8 0 1 1 21 12z" />,
+  share: <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M5 13v7h14v-7" />,
+  check: <path d="M4.5 12.5l5 5L19.5 7" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
+  filter: <path d="M4 5h16M7 12h10M10 19h4" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  link: <path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 1 0-7.1-7.1L11 5.9M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 1 0 7.1 7.1L13 18.1" />,
+  mail: <><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="M3.5 7L12 13l8.5-6" /></>,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12v1.5M12 17h.01" /></>,
+}
+const Icon = ({ n, size = 18 }: { n: string; size?: number }) => (
+  <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON_PATHS[n]}</svg>
+)
+const TrustedCheck = () => (
+  <span className="trusted-check" title="Trusted" aria-label="Trusted">
+    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" /></svg>
+  </span>
+)
+
 export default function App() {
   const [db, setDb] = useState<DB | null>(null)
   const [session, setSessionState] = useState<string | null>(() => localStorage.getItem(KEY + '-me'))
@@ -96,7 +131,7 @@ export default function App() {
     api({ action: 'state', token: localStorage.getItem(KEY + '-token') })
       .then((d) => { versionRef.current = d.version; setDb(d.db); setSessionState(d.meId); if (!d.meId) setSession(null, null) })
       .catch(() => say('Gagal memuat data server. Periksa koneksi lalu muat ulang.', true))
-      .finally(() => setTimeout(() => setLoading(false), 350))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -130,7 +165,7 @@ export default function App() {
     versionRef.current = d.version; setDb(d.db); setSession(d.meId, d.token ?? token)
   }
   const needLogin = () => { say('Masuk dulu untuk melanjutkan.', true); go('masuk') }
-  if (!db) return <div className="boot">Memuat RuangMateri…</div>
+  if (!db) return <BootShell route={route} theme={theme} setTheme={setTheme} />
   const ctx: Ctx = { db, me, update, go, say, needLogin }
   const parts = route.split('?')[0].split('/')
   const unread = me ? db.notifications.filter((n) => n.userId === me.id && !n.read).length : 0
@@ -156,51 +191,53 @@ export default function App() {
   else view = <Feed {...ctx} loading={loading} />
 
   const navItems: [string, string, string][] = [
-    ['', '⌂', 'Beranda'], ['matkul', '▦', 'Topik'], ['kelas', '🎓', 'Kelas'],
-    ['tersimpan', '🔖', 'Tersimpan'], ['notifikasi', '🔔', 'Notifikasi'],
-    ['tentang', '◎', 'Tentang & SDG 4'], ['aturan', '§', 'Aturan'],
-    ...(me && me.role !== 'user' ? [['moderasi', '🛡', 'Moderasi & Admin'] as [string, string, string]] : []),
+    ['', 'home', 'Beranda'], ['matkul', 'grid', 'Topik'], ['kelas', 'grad', 'Kelas'],
+    ['tersimpan', 'bookmark', 'Tersimpan'], ['notifikasi', 'bell', 'Notifikasi'],
+    ...(me && me.role !== 'user' ? [['moderasi', 'shield', 'Moderasi'] as [string, string, string]] : []),
   ]
   const followedCourses = me ? COURSES.filter((c) => db.courseFollows[c.code]?.includes(me.id)) : []
   const sidebar = (
     <>
       {navItems.map(([r, icon, label]) => (
         <button key={r} className={route.split('?')[0] === r ? 'nav-item active' : 'nav-item'} onClick={() => go(r)}>
-          <span className="nav-ico">{icon}</span>{label}
-          {r === 'notifikasi' && unread > 0 && <span className="badge b-baru" style={{ marginLeft: 'auto' }}>{unread}</span>}
+          <Icon n={icon} size={19} />{label}
+          {r === 'notifikasi' && unread > 0 && <span className="nav-count">{unread}</span>}
         </button>
       ))}
-      <button className="nav-item" onClick={() => (me ? go('baru') : needLogin())}><span className="nav-ico">＋</span>Buat Postingan</button>
-      <button className="nav-item" onClick={() => (me ? go('buka-kelas') : needLogin())}><span className="nav-ico">🎓</span>Buka Kelas</button>
       {followedCourses.length > 0 && <>
-        <div className="nav-section">Mata kuliah diikuti</div>
+        <div className="nav-section">Diikuti</div>
         {followedCourses.map((c) => (
           <button key={c.code} className="nav-item" onClick={() => go('matkul-detail/' + c.code)}>
-            <span className="nav-ico">r/</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{courseSlug(c.code)}</span>
+            <span className="muted" style={{ fontWeight: 600 }}>r/</span>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{courseSlug(c.code)}</span>
           </button>
         ))}
       </>}
+      <div className="nav-foot">
+        <button onClick={() => go('tentang')}>Tentang</button>
+        <button onClick={() => go('aturan')}>Aturan</button>
+      </div>
     </>
   )
   return (
     <div className="shell">
       <header className="topbar"><div className="topbar-inner">
         <div className="top-left">
-          <button className="icon-btn hamburger" aria-label="Menu" onClick={() => setDrawer(true)}>☰</button>
+          <button className="icon-btn hamburger" aria-label="Menu" onClick={() => setDrawer(true)}><Icon n="menu" size={20} /></button>
           <button className="brand" onClick={() => go('')}>
             <span className="logo">R</span>
-            <span><span className="brand-name">Ruang<b>Materi</b></span><small>Knowledge Hub Binusian</small></span>
+            <span className="brand-name">RuangMateri</span>
           </button>
         </div>
         <form className="top-search" onSubmit={(e) => { e.preventDefault(); go('cari?q=' + encodeURIComponent(topQ)) }}>
-          <span aria-hidden="true">⌕</span>
+          <Icon n="search" size={17} />
           <input value={topQ} onChange={(e) => setTopQ(e.target.value)} placeholder="Cari pertanyaan, materi, topik, orang…" aria-label="Cari" />
           <span className="kbd-hint hide-mobile">Enter</span>
         </form>
         <div className="top-actions">
-          <button className="icon-btn" aria-label="Ganti tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀' : '☾'}</button>
-          {me && <button className="icon-btn" aria-label="Notifikasi" onClick={() => go('notifikasi')}>🔔{unread > 0 && <span className="bell-badge">{unread}</span>}</button>}
-          <button className="btn primary hide-mobile" onClick={() => (me ? go('baru') : needLogin())}>＋ Buat Postingan</button>
+          <button className="icon-btn" aria-label="Ganti tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon n={theme === 'dark' ? 'sun' : 'moon'} size={19} /></button>
+          {me && <button className="icon-btn" aria-label="Notifikasi" onClick={() => go('notifikasi')}><Icon n="bell" size={19} />{unread > 0 && <span className="bell-badge">{unread}</span>}</button>}
+          <button className="btn primary hide-mobile" onClick={() => (me ? go('baru') : needLogin())}><Icon n="plus" size={16} />Buat Postingan</button>
           {me ? <>
             <button className="avatar" title={'u/' + me.username} onClick={() => go('profil/' + me.username)}>{me.name.slice(0, 2).toUpperCase()}</button>
             <button className="btn ghost hide-mobile" onClick={() => { setSession(null, null); say('Sudah keluar. Sampai jumpa!'); go('') }}>Keluar</button>
@@ -211,21 +248,13 @@ export default function App() {
         <div className="layout-frame">
           <aside className="left-col"><div className="sticky-rail">{sidebar}</div></aside>
           <div className="workspace">
-            <main className="center-col" key={route}>{view}
-              <p className="footer-note">RuangMateri · Knowledge Hub for Binusian · SDG 4 Quality Education<br />Komunitas tidak resmi. Data tersimpan di server dan sinkron antarperangkat.</p>
-            </main>
+            <main className="center-col" key={route}>{view}</main>
             <aside className="right-col"><div className="right-rail">
-              <section className="widget">
-                <div className="about-hero">RuangMateri</div>
-                <h3>Tentang komunitas</h3>
-                <p className="muted small" style={{ margin: 0 }}>Bertanya saat tidak paham, dibantu alumni dan sesama pembelajar. Terbuka untuk semua.</p>
-                <p className="small" style={{ margin: '.7rem 0' }}><b>{db.users.length}</b> anggota · <b>{db.posts.filter((p) => isApproved(p)).length}</b> postingan · <b>{db.classes.length}</b> kelas</p>
-                <button className="btn primary big" onClick={() => (me ? go('baru') : needLogin())}>Tanya / Bagikan Materi</button>
-              </section>
-              <section className="widget"><h3>🎓 Kelas terbuka</h3>
-                {db.classes.slice(0, 3).map((k) => <button key={k.id} className="rail-row" onClick={() => go('kelas-detail/' + k.id)}>
+              <section className="widget"><h3>Kelas terbuka</h3>
+                {db.classes.slice(0, 4).map((k) => <button key={k.id} className="rail-row" onClick={() => go('kelas-detail/' + k.id)}>
                   <span>{k.name.replace('[Contoh] ', '')}<small>{k.schedule} · {rupiah(k.price)}</small></span></button>)}
-                <button className="link-btn" onClick={() => go('kelas')}>Lihat semua kelas →</button>
+                {!db.classes.length && <p className="muted small" style={{ margin: 0 }}>Belum ada kelas.</p>}
+                <button className="link-btn" style={{ marginTop: 8 }} onClick={() => go('kelas')}>Lihat semua kelas</button>
               </section>
             </div></aside>
           </div>
@@ -234,21 +263,21 @@ export default function App() {
       {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}>
         <div className="drawer" onClick={(e) => e.stopPropagation()}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '.3rem .4rem .7rem' }}>
-            <b>RuangMateri</b><button className="icon-btn" aria-label="Tutup menu" onClick={() => setDrawer(false)}>✕</button>
+            <b>RuangMateri</b><button className="icon-btn" aria-label="Tutup menu" onClick={() => setDrawer(false)}><Icon n="x" size={19} /></button>
           </div>
           {sidebar}
         </div>
       </div>}
       <nav className="bottom-nav">
-        <button className={route === '' ? 'active' : ''} onClick={() => go('')}>⌂<small>Beranda</small></button>
-        <button className={parts[0] === 'matkul' ? 'active' : ''} onClick={() => go('matkul')}>▦<small>Matkul</small></button>
-        <button className="fab" aria-label="Buat postingan" onClick={() => (me ? go('baru') : needLogin())}>＋</button>
-        <button className={parts[0] === 'kelas' ? 'active' : ''} onClick={() => go('kelas')}>🎓<small>Kelas</small></button>
-        <button className={parts[0] === 'profil' ? 'active' : ''} onClick={() => (me ? go('profil/' + me.username) : go('masuk'))}>◎<small>{me ? 'Profil' : 'Masuk'}</small></button>
+        <button className={route === '' ? 'active' : ''} onClick={() => go('')}><Icon n="home" size={21} /><small>Beranda</small></button>
+        <button className={parts[0] === 'matkul' ? 'active' : ''} onClick={() => go('matkul')}><Icon n="grid" size={21} /><small>Topik</small></button>
+        <button className="fab" aria-label="Buat postingan" onClick={() => (me ? go('baru') : needLogin())}><Icon n="plus" size={23} /></button>
+        <button className={parts[0] === 'kelas' ? 'active' : ''} onClick={() => go('kelas')}><Icon n="grad" size={21} /><small>Kelas</small></button>
+        <button className={parts[0] === 'profil' ? 'active' : ''} onClick={() => (me ? go('profil/' + me.username) : go('masuk'))}><Icon n="user" size={21} /><small>{me ? 'Profil' : 'Masuk'}</small></button>
       </nav>
       <div className="toast-stack" aria-live="polite">
         {toasts.map((t) => <div key={t.id} className={t.err ? 'toast err' : 'toast'} role="status"><span>{t.text}</span>
-          <button aria-label="Tutup" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}>✕</button></div>)}
+          <button aria-label="Tutup" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}><Icon n="x" size={16} /></button></div>)}
       </div>
     </div>
   )
@@ -280,14 +309,14 @@ function ShareMenu({ post, ctx }: { post: Post; ctx: Ctx }) {
   const ext = (base: string) => { open_(base + encodeURIComponent(url) + '&text=' + encodeURIComponent(post.title)); setOpen(false) }
   const open_ = (u: string) => window.open(u, '_blank', 'noopener')
   return <>
-    <button ref={btnRef} className="foot-btn" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>↗ Bagikan</button>
+    <button ref={btnRef} className="foot-btn" aria-haspopup="menu" aria-expanded={open} onClick={toggle}><Icon n="share" size={17} />Bagikan</button>
     {open && createPortal(
       <div className="share-menu" role="menu" style={{ top: pos.top, left: pos.left }}>
-        <button onClick={copy}>🔗 Salin tautan</button>
-        <button onClick={() => ext('https://wa.me/?text=')}>💬 WhatsApp</button>
-        <button onClick={() => ext('https://twitter.com/intent/tweet?url=')}>𝕏 X</button>
-        <button onClick={() => ext('https://www.facebook.com/sharer/sharer.php?u=')}>f Facebook</button>
-        <button onClick={() => ext('https://t.me/share/url?url=')}>✈ Telegram</button>
+        <button onClick={copy}><Icon n="link" size={16} />Salin tautan</button>
+        <button onClick={() => ext('https://wa.me/?text=')}>WhatsApp</button>
+        <button onClick={() => ext('https://twitter.com/intent/tweet?url=')}>X</button>
+        <button onClick={() => ext('https://www.facebook.com/sharer/sharer.php?u=')}>Facebook</button>
+        <button onClick={() => ext('https://t.me/share/url?url=')}>Telegram</button>
       </div>, document.body)}
   </>
 }
@@ -323,60 +352,155 @@ function PostCard({ p, ctx }: { p: Post; ctx: Ctx }) {
   return (
     <article className="post-card">
       <div className="post-meta">
-        <button className="course-chip" onClick={() => ctx.go('matkul-detail/' + p.course)}>
-          <span className="mono-dot">r/</span>{courseSlug(p.course)}
-        </button>
-        <span>·</span><span>{ago(p.createdAt)}</span>
-        {isQuestion(p) && (p.bestAnswerId
-          ? <span className="badge b-terjawab">✓ Terjawab</span>
-          : <span className="badge b-baru">Belum terjawab</span>)}
-        <span className="badge">{p.category}</span>
-        <span className="badge">{p.scope}</span>
-        {p.seed && <span className="badge b-contoh">Contoh</span>}
-        {p.status === 'pending' && <span className="badge b-pending">Menunggu moderasi</span>}
-        {p.status === 'rejected' && <span className="badge b-hidden">Ditolak moderator</span>}
-        {p.hidden && <span className="badge b-hidden">Disembunyikan</span>}
-        {!followingCourse && <button className="join-btn" onClick={toggleCourse}>+ Ikuti</button>}
-      </div>
-      <div className="post-meta" style={{ marginTop: 2 }}>
-        {a ? <button className="meta-author" onClick={() => ctx.go('profil/' + a.username)}>u/{a.username}</button> : <span>u/pengguna</span>}
-        {a && <span className={a.kind === 'Alumni' ? 'badge alumni-badge' : 'badge'}>{a.kind}{a.level ? ' · ' + a.level : ''}</span>}
-        {a?.trusted && <span className="trusted-badge">✓ Trusted</span>}
-        <span>· Semester {p.semester}</span>
-        {p.classId && <button className="badge b-kelas" onClick={() => ctx.go('kelas-detail/' + p.classId)}>🎓 {ctx.db.classes.find((k) => k.id === p.classId)?.name.replace('[Contoh] ', '') ?? 'Kelas'}</button>}
+        <button className="meta-topic" onClick={() => ctx.go('matkul-detail/' + p.course)}>r/{courseSlug(p.course)}</button>
+        <span className="sep">·</span>
+        {a ? <button className="meta-author" onClick={() => ctx.go('profil/' + a.username)}>u/{a.username}{a.trusted && <TrustedCheck />}</button> : <span>u/pengguna</span>}
+        <span className="sep">·</span><span className="meta-note">{ago(p.createdAt)}</span>
+        <span className="sep">·</span><span className="meta-note">{p.category}</span>
+        {a?.kind === 'Alumni' && <><span className="sep">·</span><span className="meta-note">Alumni</span></>}
+        {isQuestion(p) && <><span className="sep">·</span>
+          <span className={p.bestAnswerId ? 'meta-status ok' : 'meta-status open'}>{p.bestAnswerId ? 'Terjawab' : 'Belum terjawab'}</span></>}
+        {p.seed && <><span className="sep">·</span><span className="meta-note">Contoh</span></>}
+        {p.status === 'pending' && <><span className="sep">·</span><span className="meta-note">Menunggu moderasi</span></>}
+        {p.status === 'rejected' && <><span className="sep">·</span><span className="meta-note">Ditolak</span></>}
+        {p.hidden && <><span className="sep">·</span><span className="meta-note">Disembunyikan</span></>}
+        {!followingCourse && <button className="join-btn" onClick={toggleCourse}>Ikuti</button>}
       </div>
       <h2 className="post-title"><button className="title-link" onClick={() => ctx.go('post/' + p.id)}>{p.title}</button></h2>
       <p className="excerpt">{p.body}</p>
       <div className="post-foot">
         <span className="vote-pill">
-          <button className={myVote === 1 ? 'vote-btn active-up' : 'vote-btn'} onClick={() => vote(1)} aria-pressed={myVote === 1} aria-label="Dukung">▲</button>
+          <button className={myVote === 1 ? 'vote-btn active-up' : 'vote-btn'} onClick={() => vote(1)} aria-pressed={myVote === 1} aria-label="Dukung"><Icon n="up" size={17} /></button>
           <span className="vote-score">{up - down}</span>
-          <button className={myVote === -1 ? 'vote-btn active-down' : 'vote-btn'} onClick={() => vote(-1)} aria-pressed={myVote === -1} aria-label="Turunkan">▼</button>
+          <button className={myVote === -1 ? 'vote-btn active-down' : 'vote-btn'} onClick={() => vote(-1)} aria-pressed={myVote === -1} aria-label="Turunkan"><Icon n="down" size={17} /></button>
         </span>
-        <button className="foot-btn" onClick={() => ctx.go('post/' + p.id)}>💬 {comments} {isQuestion(p) ? 'Jawaban' : 'Komentar'}</button>
+        <button className="foot-btn" onClick={() => ctx.go('post/' + p.id)}><Icon n="msg" size={17} />{comments} {isQuestion(p) ? 'Jawaban' : 'Komentar'}</button>
         <ShareMenu post={p} ctx={ctx} />
-        <button className={saved ? 'foot-btn saved' : 'foot-btn'} onClick={toggleSave} aria-pressed={saved}>{saved ? '🔖 Tersimpan' : '🔖 Simpan'}</button>
+        <button className={saved ? 'foot-btn saved' : 'foot-btn'} onClick={toggleSave} aria-pressed={saved}><Icon n="bookmark" size={16} />{saved ? 'Tersimpan' : 'Simpan'}</button>
       </div>
     </article>
   )
 }
-const SkeletonFeed = () => <>{[1, 2, 3].map((i) => (
-  <div key={i} className="skeleton-card" aria-hidden="true">
-    <div className="skeleton-block" style={{ width: '42%' }} />
-    <div className="skeleton-block" style={{ width: '88%', height: 20 }} />
-    <div className="skeleton-block" style={{ width: '96%' }} />
-    <div className="skeleton-block" style={{ width: '60%' }} />
-  </div>))}</>
+const SkeletonCard = () => (
+  <div className="skeleton-card" aria-hidden="true">
+    <div className="skeleton-block sk-meta" />
+    <div className="skeleton-block sk-title" />
+    <div className="skeleton-block sk-title2" />
+    <div className="skeleton-block sk-line" />
+    <div className="skeleton-block sk-line2" />
+    <div className="sk-foot"><div className="skeleton-block sk-pill" /><div className="skeleton-block sk-pill2" /></div>
+  </div>
+)
+const SkeletonFeed = () => <div role="status" aria-label="Memuat postingan">{[1, 2, 3].map((i) => <SkeletonCard key={i} />)}</div>
+const SkeletonRows = () => (
+  <div role="status" aria-label="Memuat">
+    <div className="skeleton-block" style={{ width: 180, height: 20, marginBottom: 16 }} aria-hidden="true" />
+    {[1, 2, 3, 4].map((i) => (
+      <div key={i} className="skeleton-card" aria-hidden="true">
+        <div className="sk-row"><div className="skeleton-block sk-circle" style={{ width: 36, height: 36 }} />
+          <div className="sk-grow"><div className="skeleton-block" style={{ width: '52%', marginBottom: 7 }} />
+          <div className="skeleton-block" style={{ width: '34%', height: 10 }} /></div></div>
+      </div>))}
+  </div>
+)
+const SkeletonProfile = () => (
+  <div role="status" aria-label="Memuat profil">
+    <div className="skeleton-block" style={{ height: 96, borderRadius: 12, marginBottom: -40 }} aria-hidden="true" />
+    <div className="skeleton-card" style={{ paddingTop: 52 }} aria-hidden="true">
+      <div className="sk-row"><div className="skeleton-block sk-circle" style={{ width: 64, height: 64 }} />
+        <div className="sk-grow"><div className="skeleton-block" style={{ width: '44%', height: 19, marginBottom: 9 }} />
+        <div className="skeleton-block" style={{ width: '68%', height: 11 }} /></div></div>
+    </div>
+    <SkeletonCard /><SkeletonCard />
+  </div>
+)
+const SkeletonAuth = () => (
+  <div className="auth-wrap" role="status" aria-label="Memuat halaman masuk">
+    <div className="skeleton-card" style={{ minHeight: 420 }} aria-hidden="true">
+      <div className="skeleton-block sk-circle" style={{ width: 40, height: 40, borderRadius: 9, marginBottom: 18 }} />
+      <div className="skeleton-block" style={{ width: '82%', height: 24, marginBottom: 10 }} />
+      <div className="skeleton-block" style={{ width: '60%', height: 24, marginBottom: 28 }} />
+      {[1, 2, 3].map((i) => <div key={i} className="sk-row" style={{ marginBottom: 18 }}>
+        <div className="skeleton-block" style={{ width: 36, height: 36, borderRadius: 9 }} />
+        <div className="sk-grow"><div className="skeleton-block" style={{ width: '38%', marginBottom: 7 }} />
+        <div className="skeleton-block" style={{ width: '72%', height: 10 }} /></div></div>)}
+    </div>
+    <div className="skeleton-card" style={{ minHeight: 420 }} aria-hidden="true">
+      <div className="skeleton-block" style={{ width: '58%', height: 22, marginBottom: 12 }} />
+      <div className="skeleton-block" style={{ width: '76%', height: 11, marginBottom: 22 }} />
+      <div className="skeleton-block" style={{ height: 40, borderRadius: 999, marginBottom: 22 }} />
+      {[1, 2].map((i) => <div key={i}><div className="skeleton-block" style={{ width: '26%', marginBottom: 8 }} />
+        <div className="skeleton-block" style={{ height: 42, borderRadius: 8, marginBottom: 18 }} /></div>)}
+      <div className="skeleton-block" style={{ height: 46, borderRadius: 999 }} />
+    </div>
+  </div>
+)
+function BootShell({ route, theme, setTheme }: { route: string; theme: string; setTheme: (t: string) => void }) {
+  const head = route.split('?')[0].split('/')[0]
+  const isAuth = ['masuk', 'daftar', 'lupa'].includes(head)
+  const body = isAuth ? <SkeletonAuth />
+    : head === 'profil' ? <SkeletonProfile />
+    : ['kelas', 'matkul', 'cari', 'notifikasi', 'moderasi', 'kelas-detail'].includes(head) ? <SkeletonRows />
+    : <SkeletonFeed />
+  return (
+    <div className="shell" aria-busy="true">
+      <header className="topbar"><div className="topbar-inner">
+        <div className="top-left"><span className="brand"><span className="logo">R</span><span className="brand-name">RuangMateri</span></span></div>
+        <div className="top-search"><Icon n="search" size={17} /><input disabled placeholder="Cari pertanyaan, materi, topik, orang…" aria-label="Cari" /></div>
+        <div className="top-actions">
+          <button className="icon-btn" aria-label="Ganti tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            <Icon n={theme === 'dark' ? 'sun' : 'moon'} size={19} /></button>
+        </div>
+      </div></header>
+      {isAuth ? <main className="center-col" style={{ padding: 16 }}>{body}</main> : (
+        <div className="layout-frame">
+          <aside className="left-col"><div className="sticky-rail" aria-hidden="true">
+            {[132, 104, 92, 118, 126].map((w, i) => (
+              <div key={i} className="sk-row" style={{ padding: '9px 11px' }}>
+                <div className="skeleton-block" style={{ width: 19, height: 19, borderRadius: 5 }} />
+                <div className="skeleton-block" style={{ width: w, height: 12 }} /></div>))}
+          </div></aside>
+          <div className="workspace">
+            <main className="center-col">{body}</main>
+            <aside className="right-col"><div className="right-rail" aria-hidden="true">
+              <div className="skeleton-card">
+                <div className="skeleton-block" style={{ width: '52%', height: 14, marginBottom: 14 }} />
+                {[1, 2, 3].map((i) => <div key={i} style={{ marginBottom: 14 }}>
+                  <div className="skeleton-block" style={{ width: '86%', marginBottom: 6 }} />
+                  <div className="skeleton-block" style={{ width: '58%', height: 10 }} /></div>)}
+              </div>
+            </div></aside>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function Feed({ fixedCourse, loading, ...ctx }: Ctx & { fixedCourse?: string; loading?: boolean }) {
-  const [q, setQ] = useState(''); const [cat, setCat] = useState('Semua')
+  const [cat, setCat] = useState('Semua')
   const [course, setCourse] = useState(fixedCourse ?? 'Semua')
   const [sem, setSem] = useState('Semua'); const [sort, setSort] = useState('terbaru')
   const [scope, setScope] = useState('Semua'); const [onlyUnanswered, setOnlyUnanswered] = useState(false)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [dim, setDim] = useState(false)
+  const firstFilter = useRef(true)
   useEffect(() => { if (fixedCourse) setCourse(fixedCourse) }, [fixedCourse])
+  useEffect(() => {
+    if (firstFilter.current) { firstFilter.current = false; return }
+    setDim(true)
+    const t = setTimeout(() => setDim(false), 200)
+    return () => clearTimeout(t)
+  }, [cat, course, sem, sort, scope, onlyUnanswered])
+  useEffect(() => {
+    if (!filterOpen) return
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.sort-bar')) setFilterOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setFilterOpen(false) }
+    addEventListener('mousedown', close); addEventListener('keydown', esc)
+    return () => { removeEventListener('mousedown', close); removeEventListener('keydown', esc) }
+  }, [filterOpen])
   const posts = useMemo(() => {
     let list = ctx.db.posts.filter((p) => (isApproved(p) && !p.hidden) || (ctx.me && ctx.me.role !== 'user') || ctx.me?.id === p.authorId)
-    if (q.trim()) { const s = q.toLowerCase(); list = list.filter((p) => (p.title + p.body + courseName(p.course) + p.tags.join(' ')).toLowerCase().includes(s)) }
     if (cat !== 'Semua') list = list.filter((p) => p.category === cat)
     if (course !== 'Semua') list = list.filter((p) => p.course === course)
     if (sem !== 'Semua') list = list.filter((p) => p.semester === Number(sem))
@@ -387,38 +511,64 @@ function Feed({ fixedCourse, loading, ...ctx }: Ctx & { fixedCourse?: string; lo
       : sort === 'diskusi'
         ? ctx.db.comments.filter((c) => c.postId === b.id).length - ctx.db.comments.filter((c) => c.postId === a.id).length
         : b.createdAt - a.createdAt)
-  }, [ctx.db, q, cat, course, sem, sort, scope, onlyUnanswered, ctx.me])
+  }, [ctx.db, cat, course, sem, sort, scope, onlyUnanswered, ctx.me])
   const following = !!ctx.me && !!fixedCourse && (ctx.db.courseFollows[fixedCourse]?.includes(ctx.me.id) ?? false)
+  const activeFilters = (cat !== 'Semua' ? 1 : 0) + (!fixedCourse && course !== 'Semua' ? 1 : 0)
+    + (sem !== 'Semua' ? 1 : 0) + (scope !== 'Semua' ? 1 : 0)
+  const sortTab = (key: string, label: string) => (
+    <button key={key} className={!onlyUnanswered && sort === key ? 'sort-tab active' : 'sort-tab'}
+      aria-pressed={!onlyUnanswered && sort === key}
+      onClick={() => { setOnlyUnanswered(false); setSort(key) }}>{label}</button>
+  )
   return (
     <>
-      <section className="hero">
-        <p className="eyebrow">{fixedCourse ? 'r/' + courseSlug(fixedCourse) : 'Knowledge Hub Binusian · SDG 4 Quality Education'}</p>
-        <h1>{fixedCourse ? courseName(fixedCourse) : 'Tidak paham materi? Tanya di sini, dibantu Binusian.'}</h1>
-        <p>{fixedCourse
-          ? `${fixedCourse} · Semester ${COURSES.find((c) => c.code === fixedCourse)?.sem} · tanya jawab, ringkasan, dan diskusi mata kuliah ini.`
-          : 'Forum tanya jawab dan kumpulan materi mahasiswa serta alumni Binusian lintas angkatan. Teori kuliah ketemu praktik industri, terbuka dan gampang dicari lagi.'}</p>
-        {fixedCourse && ctx.me && <button className={following ? 'btn ghost' : 'btn primary'} onClick={() => {
-          ctx.update((d) => { const v = d.courseFollows[fixedCourse] ?? []; d.courseFollows[fixedCourse] = v.includes(ctx.me!.id) ? v.filter((x) => x !== ctx.me!.id) : [...v, ctx.me!.id]; return d })
-          ctx.say(following ? 'Berhenti mengikuti mata kuliah ini.' : 'Mengikuti mata kuliah ini. Postingan baru memberi notifikasi.')
-        }}>{following ? 'Mengikuti ✓ · Berhenti' : '+ Ikuti Mata Kuliah'}</button>}
-      </section>
-      <div className="filters">
-        <div className="chips">{['Semua', ...CATEGORIES].map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}
-          <button className={onlyUnanswered ? 'chip active' : 'chip'} onClick={() => setOnlyUnanswered(!onlyUnanswered)}>❓ Belum terjawab</button>
+      {fixedCourse && (
+        <div className="page-head">
+          <div><h1>r/{courseSlug(fixedCourse)}</h1>
+            <p>{courseName(fixedCourse)} · Semester {COURSES.find((c) => c.code === fixedCourse)?.sem}</p></div>
+          {ctx.me && <button className={following ? 'btn ghost' : 'btn primary'} onClick={() => {
+            ctx.update((d) => { const v = d.courseFollows[fixedCourse] ?? []; d.courseFollows[fixedCourse] = v.includes(ctx.me!.id) ? v.filter((x) => x !== ctx.me!.id) : [...v, ctx.me!.id]; return d })
+            ctx.say(following ? 'Berhenti mengikuti topik ini.' : 'Mengikuti topik ini. Postingan baru memberi notifikasi.')
+          }}>{following ? 'Mengikuti' : 'Ikuti'}</button>}
         </div>
-        <div className="filter-row">
-          <div className="search-box" style={{ flex: 1, minWidth: 200 }}><span>⌕</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Saring kata kunci di feed…" aria-label="Saring feed" /></div>
-          <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Filter mata kuliah"><option>Semua</option>{COURSES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
-          <select value={sem} onChange={(e) => setSem(e.target.value)} aria-label="Filter semester"><option>Semua</option>{[1,2,3,4,5,6,7,8].map((s) => <option key={s} value={s}>Semester {s}</option>)}</select>
-          <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Filter lingkup"><option>Semua</option><option>Akademik</option><option>Non-akademik</option></select>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Urutkan"><option value="terbaru">Terbaru</option><option value="dukungan">Skor tertinggi</option><option value="diskusi">Paling didiskusikan</option></select>
-        </div>
+      )}
+      <div className="sort-bar">
+        {sortTab('terbaru', 'Terbaru')}
+        {sortTab('dukungan', 'Skor')}
+        {sortTab('diskusi', 'Diskusi')}
+        <button className={onlyUnanswered ? 'sort-tab active' : 'sort-tab'} aria-pressed={onlyUnanswered}
+          onClick={() => setOnlyUnanswered(!onlyUnanswered)}>Belum terjawab</button>
+        <button className="filter-btn" aria-haspopup="true" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
+          <Icon n="filter" size={16} />Filter{activeFilters > 0 && <span className="dot" aria-label={activeFilters + ' filter aktif'} />}
+        </button>
+        {filterOpen && (
+          <div className="filter-pop">
+            <div className="group"><h4>Kategori</h4>
+              <div className="chips small">{['Semua', ...CATEGORIES].map((c) => (
+                <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>))}</div>
+            </div>
+            {!fixedCourse && <div className="group"><h4>Topik</h4>
+              <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Filter topik">
+                <option>Semua</option>{COURSES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></div>}
+            <div className="group"><h4>Semester</h4>
+              <select value={sem} onChange={(e) => setSem(e.target.value)} aria-label="Filter semester">
+                <option>Semua</option>{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>Semester {n}</option>)}</select></div>
+            <div className="group"><h4>Lingkup</h4>
+              <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Filter lingkup">
+                <option>Semua</option><option>Akademik</option><option>Non-akademik</option></select></div>
+            {activeFilters > 0 && <button className="link-btn" onClick={() => {
+              setCat('Semua'); if (!fixedCourse) setCourse('Semua'); setSem('Semua'); setScope('Semua')
+            }}>Reset filter</button>}
+          </div>
+        )}
       </div>
-      {loading ? <SkeletonFeed />
-        : posts.length ? posts.map((p) => <PostCard key={p.id} p={p} ctx={ctx} />)
-        : <div className="card empty"><h3>Tidak ada postingan yang cocok</h3><p>Coba longgarkan filter, atau jadi yang pertama bertanya.</p>
-          <button className="btn primary" onClick={() => (ctx.me ? ctx.go('baru') : ctx.needLogin())}>Buat Postingan</button></div>}
+      {loading ? <SkeletonFeed /> : (
+        <div className={dim ? 'feed-list dim' : 'feed-list'} aria-busy={dim}>
+          {posts.length ? posts.map((p) => <PostCard key={p.id} p={p} ctx={ctx} />)
+            : <div className="card empty"><h3>Tidak ada postingan yang cocok</h3><p>Coba longgarkan filter, atau jadi yang pertama bertanya.</p>
+              <button className="btn primary" onClick={() => (ctx.me ? ctx.go('baru') : ctx.needLogin())}>Buat Postingan</button></div>}
+        </div>
+      )}
     </>
   )
 }
@@ -437,13 +587,20 @@ function SearchPage({ initialQ, ...ctx }: Ctx & { initialQ: string }) {
   const classes = ctx.db.classes.filter((k) => !s || (k.name + k.desc + courseName(k.course)).toLowerCase().includes(s))
   return (
     <>
-      <section className="hero"><p className="eyebrow">Pencarian</p><h1>Cari di RuangMateri</h1>
-        <div className="search-box"><span>⌕</span><input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pertanyaan, materi, mata kuliah, kelas, orang…" aria-label="Cari" /></div>
-      </section>
-      <div className="filters"><div className="chips">
-        {['Semua', 'Postingan', 'Kelas', 'Topik', 'Profil'].map((t) => <button key={t} className={scopeTab === t ? 'chip active' : 'chip'} onClick={() => setScopeTab(t)}>{t}</button>)}
+      <div className="page-head"><div><h1>Pencarian</h1></div></div>
+      <div className="search-box" style={{ marginBottom: 14 }}><Icon n="search" size={17} />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pertanyaan, materi, topik, kelas, orang…" aria-label="Cari" /></div>
+      <div className="sort-bar">
+        {['Semua', 'Postingan', 'Kelas', 'Topik', 'Profil'].map((t) => (
+          <button key={t} className={scopeTab === t ? 'sort-tab active' : 'sort-tab'} aria-pressed={scopeTab === t}
+            onClick={() => setScopeTab(t)}>{t}</button>))}
+        <span className="filter-btn" style={{ cursor: 'default' }}>
+          <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Kategori"
+            style={{ border: 0, background: 'none', fontWeight: 600, color: 'inherit' }}>
+            <option value="Semua">Semua kategori</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </span>
       </div>
-      <div className="chips small">{['Semua', ...CATEGORIES].map((c) => <button key={c} className={cat === c ? 'chip active' : 'chip'} onClick={() => setCat(c)}>{c}</button>)}</div></div>
       {(scopeTab === 'Semua' || scopeTab === 'Postingan') && <>
         <h2 className="section-title">Postingan ({posts.length})</h2>
         {posts.length ? posts.map((p) => <PostCard key={p.id} p={p} ctx={ctx} />) : <div className="card empty">Tidak ada postingan cocok.</div>}
@@ -456,11 +613,11 @@ function SearchPage({ initialQ, ...ctx }: Ctx & { initialQ: string }) {
       {(scopeTab === 'Semua' || scopeTab === 'Topik') && <>
         <h2 className="section-title">Topik ({courses.length})</h2>
         <div className="course-grid">{courses.map((c) => <button key={c.code} className="course-card" onClick={() => ctx.go('matkul-detail/' + c.code)}>
-          <small>{c.code} · Semester {c.sem}</small><h3>r/{courseSlug(c.code)}</h3><p>{ctx.db.posts.filter((p) => p.course === c.code && isApproved(p)).length} postingan</p></button>)}</div>
+          <h3>r/{courseSlug(c.code)}</h3><p>Semester {c.sem} · {ctx.db.posts.filter((p) => p.course === c.code && isApproved(p)).length} postingan</p></button>)}</div>
       </>}
       {(scopeTab === 'Semua' || scopeTab === 'Profil') && <>
         <h2 className="section-title">Profil ({people.length})</h2>
-        {people.map((u) => <div key={u.id} className="card mod-row"><div><b>{u.name}{u.trusted && <span className="trusted-badge">✓ Trusted</span>}</b>
+        {people.map((u) => <div key={u.id} className="card mod-row"><div><b>{u.name}{u.trusted && <TrustedCheck />}</b>
           <small>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · {followerCount(ctx.db, u.id)} follower</small></div>
           <button className="btn ghost" onClick={() => ctx.go('profil/' + u.username)}>Lihat Profil</button></div>)}
       </>}
@@ -485,7 +642,7 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
     if (body.trim().length < 2) return ctx.say('Komentar terlalu pendek.', true)
     ctx.update((d) => {
       d.comments.push({ id: uid(), postId: id, authorId: ctx.me!.id, body: body.trim(), createdAt: Date.now(), parentId: replyTo })
-      if (p.authorId !== ctx.me!.id) notify(d, p.authorId, '💬', `u/${ctx.me!.username} ${isQuestion(p) ? 'menjawab pertanyaanmu' : 'berkomentar di postinganmu'}: ${p.title}`, 'post/' + id)
+      if (p.authorId !== ctx.me!.id) notify(d, p.authorId, 'bell', `u/${ctx.me!.username} ${isQuestion(p) ? 'menjawab pertanyaanmu' : 'berkomentar di postinganmu'}: ${p.title}`, 'post/' + id)
       return d
     })
     setBody(''); setReplyTo(undefined); ctx.say(isQuestion(p) ? 'Jawaban terkirim. Terima kasih sudah membantu.' : 'Komentar terkirim.')
@@ -496,7 +653,7 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
       const unmark = x.bestAnswerId === commentId
       x.bestAnswerId = unmark ? undefined : commentId
       const c = d.comments.find((y) => y.id === commentId)
-      if (!unmark && c && c.authorId !== ctx.me!.id) notify(d, c.authorId, '🏅', 'Jawabanmu ditandai sebagai jawaban terbaik: ' + p.title, 'post/' + id)
+      if (!unmark && c && c.authorId !== ctx.me!.id) notify(d, c.authorId, 'bell', 'Jawabanmu ditandai sebagai jawaban terbaik: ' + p.title, 'post/' + id)
       return d
     })
     ctx.say(p.bestAnswerId === commentId ? 'Tanda jawaban terbaik dicabut.' : 'Ditandai sebagai jawaban terbaik. Pertanyaan terjawab.')
@@ -506,16 +663,15 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
     const isBest = p.bestAnswerId === cm.id
     return (
       <div key={cm.id} className={isBest ? 'comment best' : 'comment'} style={{ marginLeft: Math.min(depth, 4) * 22 }}>
-        <b>{a ? 'u/' + a.username : 'pengguna'}</b>{' '}
-        {a && <span className={a.kind === 'Alumni' ? 'badge alumni-badge' : 'badge'}>{a.kind}</span>}{' '}
-        {a?.trusted && <span className="trusted-badge">✓ Trusted</span>}{' '}
-        {isBest && <span className="badge b-terjawab">🏅 Jawaban terbaik</span>}{' '}
-        <small className="muted">{ago(cm.createdAt)}</small>
+        <span className="comment-head"><b>{a ? 'u/' + a.username : 'pengguna'}{a?.trusted && <TrustedCheck />}</b>
+          {a?.kind === 'Alumni' && <span>· Alumni</span>}
+          {isBest && <span className="best-label"><Icon n="check" size={13} />Jawaban terbaik</span>}
+          <span>· {ago(cm.createdAt)}</span></span>
         <p>{cm.body}</p>
         <span className="comment-actions">
           <button className="link-btn" onClick={() => { if (!ctx.me) return ctx.needLogin(); setReplyTo(cm.id) }}>Balas</button>
           {own && isQuestion(p) && cm.authorId !== ctx.me?.id && (
-            <button className="link-btn" onClick={() => markBest(cm.id)}>{isBest ? 'Cabut tanda terbaik' : '✓ Tandai jawaban terbaik'}</button>)}
+            <button className="link-btn" onClick={() => markBest(cm.id)}>{isBest ? 'Cabut tanda terbaik' : 'Tandai jawaban terbaik'}</button>)}
           {(ctx.me?.id === cm.authorId || (ctx.me && ctx.me.role !== 'user')) &&
             <button className="link-danger" onClick={() => ctx.update((d) => {
               d.comments = d.comments.filter((x) => x.id !== cm.id && x.parentId !== cm.id)
@@ -529,7 +685,7 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
   }
   return (
     <>
-      <button className="back" onClick={() => ctx.go('')}>← Beranda</button>
+      <button className="back" onClick={() => ctx.go('')}><Icon n="back" size={15} />Beranda</button>
       <PostCard p={p} ctx={ctx} />
       <section className="card">
         <h3>{isQuestion(p) ? 'Pertanyaan' : 'Isi postingan'}</h3><p style={{ color: 'var(--secondary)' }}>{p.body}</p>
@@ -553,7 +709,7 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
       </section>
       <section className="card">
         <h3>{isQuestion(p) ? `Jawaban (${comments.length})` : `Komentar (${comments.length})`}</h3>
-        {isQuestion(p) && !p.bestAnswerId && <p className="muted small">Penanya bisa menandai satu jawaban sebagai jawaban terbaik. Alumni dan Trusted ditandai badge.</p>}
+        {isQuestion(p) && !p.bestAnswerId && <p className="muted small">Penanya bisa menandai satu jawaban sebagai jawaban terbaik.</p>}
         {comments.filter((c) => !c.parentId).map((c) => renderComment(c, 0))}
         {!comments.length && <p className="muted">{isQuestion(p) ? 'Belum ada jawaban. Bantu jawab pertanyaan ini.' : 'Belum ada komentar. Buka diskusinya.'}</p>}
         {replyTo && <p className="muted">Membalas u/{author(ctx.db, comments.find((c) => c.id === replyTo)?.authorId ?? '')?.username}{' '}
@@ -594,7 +750,7 @@ function PostForm({ me, editId, ...ctx }: Ctx & { me: User; editId?: string }) {
         d.posts.unshift({ id, title: title.trim(), body: body.trim(), course, category, semester, scope, authorId: me.id, createdAt: Date.now(), tags: tagList, classId: classId || undefined, status: autoApprove(me) ? 'approved' : 'pending' })
         audit(d, me.id, autoApprove(me) ? 'post_published' : 'post_submitted_review', title.trim())
         if (autoApprove(me)) (d.courseFollows[course] ?? []).filter((uid2) => uid2 !== me.id)
-          .forEach((uid2) => notify(d, uid2, '📚', `Postingan baru di r/${courseSlug(course)}: ${title.trim()}`, 'post/' + id))
+          .forEach((uid2) => notify(d, uid2, 'bell', `Postingan baru di r/${courseSlug(course)}: ${title.trim()}`, 'post/' + id))
         return d
       })
       ctx.say(autoApprove(me) ? 'Postingan diterbitkan.' : 'Postingan masuk antrean moderator dan tampil setelah disetujui.'); ctx.go('post/' + id)
@@ -627,16 +783,16 @@ function Courses(ctx: Ctx) {
   const [q, setQ] = useState('')
   const list = COURSES.filter((c) => (c.name + c.code).toLowerCase().includes(q.toLowerCase()))
   return (<>
-    <section className="hero"><p className="eyebrow">Topik</p><h1>Pilih ruang diskusimu</h1>
-      <p>Setiap topik punya ruang tanya jawab sendiri. Topik baru bisa kamu buat saat posting. Ikuti untuk dapat notifikasi postingan baru.</p>
-      <div className="search-box"><span>⌕</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari topik…" /></div></section>
+    <div className="page-head"><div><h1>Topik</h1><p>Ikuti topik untuk notifikasi postingan baru. Topik baru bisa dibuat saat posting.</p></div></div>
+    <div className="search-box" style={{ marginBottom: 14 }}><Icon n="search" size={17} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari topik…" aria-label="Cari topik" /></div>
     <div className="course-grid">{list.map((c) => {
       const n = ctx.db.posts.filter((p) => p.course === c.code && isApproved(p) && !p.hidden).length
       const un = ctx.db.posts.filter((p) => p.course === c.code && isQuestion(p) && !p.bestAnswerId && isApproved(p)).length
       const fol = ctx.db.courseFollows[c.code]?.length ?? 0
       return <button key={c.code} className="course-card" onClick={() => ctx.go('matkul-detail/' + c.code)}>
-        <small>{c.code} · Semester {c.sem}</small><h3>r/{courseSlug(c.code)}</h3>
-        <p>{c.name}</p><p>{n} postingan · {un} belum terjawab · {fol} pengikut</p></button>
+        <h3>r/{courseSlug(c.code)}</h3>
+        <p>Semester {c.sem} · {n} postingan · {un} belum terjawab · {fol} pengikut</p></button>
     })}</div>
   </>)
 }
@@ -648,18 +804,20 @@ function ClassCard({ k, ctx }: { k: Kelas; ctx: Ctx }) {
   return (
     <article className="class-card">
       <div className="post-meta">
-        <button className="course-chip" onClick={() => ctx.go('matkul-detail/' + k.course)}><span className="mono-dot">r/</span>{courseSlug(k.course)}</button>
-        <span className={k.price > 0 ? 'badge b-paid' : 'badge b-free'}>{k.price > 0 ? 'Berbayar' : 'Gratis'}</span>
-        {k.seed && <span className="badge b-contoh">Contoh</span>}
-        <span style={{ marginLeft: 'auto' }} className={k.price > 0 ? 'price paid' : 'price'}>{rupiah(k.price)}{k.price > 0 ? ' / kursi' : ''}</span>
+        <button className="meta-topic" onClick={() => ctx.go('matkul-detail/' + k.course)}>r/{courseSlug(k.course)}</button>
+        <span className="sep">·</span><span className="meta-note">{k.price > 0 ? 'Berbayar' : 'Gratis'}</span>
+        {k.seed && <><span className="sep">·</span><span className="meta-note">Contoh</span></>}
+        <span className="price">{rupiah(k.price)}{k.price > 0 ? ' / kursi' : ''}</span>
       </div>
       <h3><button className="title-link" onClick={() => ctx.go('kelas-detail/' + k.id)}>{k.name}</button></h3>
       <p className="excerpt">{k.desc}</p>
       <div className="post-meta">
-        <span>🎓 {owner ? 'u/' + owner.username : 'pengajar'}{owner?.trusted ? ' ✓ Trusted' : ''}{owner?.kind === 'Alumni' ? ' · Alumni' : ''}</span>
-        <span>· 🗓 {k.schedule}</span><span>· 👥 {members} anggota</span><span>· 🎟 {booked}/{k.capacity} kursi terbooking</span>
+        <span className="meta-note">{owner ? 'u/' + owner.username : 'pengajar'}{owner?.trusted && <TrustedCheck />}{owner?.kind === 'Alumni' ? ' · Alumni' : ''}</span>
+        <span className="sep">·</span><span className="meta-note">{k.schedule}</span>
+        <span className="sep">·</span><span className="meta-note">{members} anggota</span>
+        <span className="sep">·</span><span className="meta-note">{booked}/{k.capacity} kursi</span>
       </div>
-      <div className="bar" style={{ marginTop: '.6rem' }}><i style={{ width: Math.min(100, booked / Math.max(1, k.capacity) * 100) + '%' }} /></div>
+      <div className="bar" style={{ marginTop: 10 }}><i style={{ width: Math.min(100, booked / Math.max(1, k.capacity) * 100) + '%' }} /></div>
     </article>
   )
 }
@@ -668,13 +826,15 @@ function Classes(ctx: Ctx) {
   const [filter, setFilter] = useState('Semua')
   const list = ctx.db.classes.filter((k) => filter === 'Semua' || (filter === 'Gratis' ? k.price === 0 : k.price > 0))
   return (<>
-    <section className="hero"><p className="eyebrow">Kelas</p><h1>Kelas dari Binusian dan alumni</h1>
-      <p>Pengguna Trusted atau yang follower-nya mencapai {CLASS_FOLLOWER_THRESHOLD} bisa membuka kelas, gratis atau berbayar. Booking kursi di sini, pembayaran kelas berbayar dilakukan manual di luar platform ke pengajar.</p>
-      <button className="btn primary" onClick={() => (ctx.me ? ctx.go('buka-kelas') : ctx.needLogin())}>🎓 Buka Kelas</button>
-    </section>
-    <div className="filters"><div className="chips">
-      {['Semua', 'Gratis', 'Berbayar'].map((f) => <button key={f} className={filter === f ? 'chip active' : 'chip'} onClick={() => setFilter(f)}>{f}</button>)}
-    </div></div>
+    <div className="page-head">
+      <div><h1>Kelas</h1><p>Trusted atau {CLASS_FOLLOWER_THRESHOLD} follower bisa membuka kelas. Pembayaran manual di luar platform.</p></div>
+      <button className="btn primary" onClick={() => (ctx.me ? ctx.go('buka-kelas') : ctx.needLogin())}>Buka Kelas</button>
+    </div>
+    <div className="sort-bar">
+      {['Semua', 'Gratis', 'Berbayar'].map((f) => (
+        <button key={f} className={filter === f ? 'sort-tab active' : 'sort-tab'} aria-pressed={filter === f}
+          onClick={() => setFilter(f)}>{f}</button>))}
+    </div>
     {list.length ? list.map((k) => <ClassCard key={k.id} k={k} ctx={ctx} />) : <div className="card empty">Belum ada kelas pada filter ini.</div>}
   </>)
 }
@@ -688,7 +848,7 @@ function OpenClass({ me, ...ctx }: Ctx & { me: User }) {
   if (!eligible) return (
     <section className="card form-card"><h1>Buka Kelas</h1>
       <p className="muted">Kelas hanya bisa dibuka pengguna <b>Trusted</b> atau yang follower-nya mencapai <b>{CLASS_FOLLOWER_THRESHOLD}</b>, supaya pengajarnya terbukti membantu komunitas.</p>
-      <p>Progresmu: <b>{followers}/{CLASS_FOLLOWER_THRESHOLD} follower</b>{me.trusted ? ' · ✓ Trusted' : ' · belum Trusted'}</p>
+      <p>Progresmu: <b>{followers}/{CLASS_FOLLOWER_THRESHOLD} follower</b>{me.trusted ? ' · Trusted' : ' · belum Trusted'}</p>
       <div className="bar progress"><i style={{ width: Math.min(100, followers / CLASS_FOLLOWER_THRESHOLD * 100) + '%' }} /></div>
       <p className="muted small" style={{ marginTop: '.8rem' }}>Cara cepat: jawab pertanyaan, bagikan ringkasan materi, dan tandai jawaban terbaikmu. Admin bisa memberi badge Trusted ke penjawab aktif.</p>
       <button className="btn primary" onClick={() => ctx.go('')}>Jawab Pertanyaan Dulu</button>
@@ -748,7 +908,7 @@ function ClassDetail({ id, ...ctx }: Ctx & { id: string }) {
       d.bookings[k.id] = [...(d.bookings[k.id] ?? []).filter((b) => b.userId !== ctx.me!.id),
         { userId: ctx.me!.id, status: k.price > 0 ? 'menunggu-pembayaran' : 'terdaftar', createdAt: Date.now() }]
       if (!d.classMembers[k.id]?.includes(ctx.me!.id)) d.classMembers[k.id] = [...(d.classMembers[k.id] ?? []), ctx.me!.id]
-      notify(d, k.ownerId, '🎟', `u/${ctx.me!.username} mem-booking kursi kelas ${k.name}`, 'kelas-detail/' + k.id)
+      notify(d, k.ownerId, 'bell', `u/${ctx.me!.username} mem-booking kursi kelas ${k.name}`, 'kelas-detail/' + k.id)
       return d
     })
     ctx.say(k.price > 0
@@ -765,26 +925,26 @@ function ClassDetail({ id, ...ctx }: Ctx & { id: string }) {
   const setPaid = (userId: string) => {
     ctx.update((d) => {
       d.bookings[k.id] = (d.bookings[k.id] ?? []).map((b) => b.userId === userId ? { ...b, status: 'lunas' as const } : b)
-      notify(d, userId, '✅', 'Pembayaran kelas ' + k.name + ' ditandai lunas oleh pengajar.', 'kelas-detail/' + k.id)
+      notify(d, userId, 'bell', 'Pembayaran kelas ' + k.name + ' ditandai lunas oleh pengajar.', 'kelas-detail/' + k.id)
       return d
     })
     ctx.say('Peserta ditandai lunas.')
   }
   return (<>
-    <button className="back" onClick={() => ctx.go('kelas')}>← Semua Kelas</button>
+    <button className="back" onClick={() => ctx.go('kelas')}><Icon n="back" size={15} />Semua Kelas</button>
     <ClassCard k={k} ctx={ctx} />
     <section className="card">
       <h3>Tentang kelas</h3><p style={{ color: 'var(--secondary)' }}>{k.desc}</p>
-      <p className="small muted">Pengajar: {owner ? 'u/' + owner.username : '-'}{owner?.trusted ? ' ✓ Trusted' : ''}{owner?.kind === 'Alumni' ? ' · Alumni praktisi' : ''}
+      <p className="small muted">Pengajar: {owner ? 'u/' + owner.username : '-'}{owner?.trusted && <TrustedCheck />}{owner?.kind === 'Alumni' ? ' · Alumni praktisi' : ''}
         {' '}· Jadwal: {k.schedule} · Kapasitas: {k.capacity} kursi · Harga: <b>{rupiah(k.price)}</b>{k.price > 0 ? ' (bayar manual di luar platform)' : ''}</p>
       <div className="actions">
-        {isOwner ? <span className="badge b-kelas">Kelasmu</span>
+        {isOwner ? <span className="badge">Kelasmu</span>
           : myBooking ? <>
               <span className={myBooking.status === 'lunas' || myBooking.status === 'terdaftar' ? 'badge b-terjawab' : 'badge b-pending'}>
-                {myBooking.status === 'lunas' ? '✓ Lunas' : myBooking.status === 'terdaftar' ? '✓ Terdaftar' : '⏳ Menunggu pembayaran manual'}</span>
+                {myBooking.status === 'lunas' ? 'Lunas' : myBooking.status === 'terdaftar' ? 'Terdaftar' : 'Menunggu pembayaran manual'}</span>
               <button className="btn ghost" onClick={cancel}>Batalkan Booking</button></>
           : <button className="btn primary" disabled={full} onClick={book}>{full ? 'Kursi Penuh' : k.price > 0 ? `Booking Kursi · ${rupiah(k.price)}` : 'Booking Kursi Gratis'}</button>}
-        {(isMember || isOwner) && <button className="btn ghost" onClick={() => ctx.go('baru?kelas=' + k.id)}>＋ Posting di Kelas</button>}
+        {(isMember || isOwner) && <button className="btn ghost" onClick={() => ctx.go('baru?kelas=' + k.id)}><Icon n="plus" size={15} />Posting di Kelas</button>}
       </div>
     </section>
     <section className="card"><h3>Materi kelas ({k.materials.length})</h3>
@@ -829,7 +989,7 @@ function Profile({ username, ...ctx }: Ctx & { username: string }) {
     ctx.update((d) => {
       const v = d.follows[u.id] ?? []
       d.follows[u.id] = v.includes(ctx.me!.id) ? v.filter((x) => x !== ctx.me!.id) : [...v, ctx.me!.id]
-      if (!v.includes(ctx.me!.id)) notify(d, u.id, '👥', `u/${ctx.me!.username} mulai mengikutimu.`, 'profil/' + ctx.me!.username)
+      if (!v.includes(ctx.me!.id)) notify(d, u.id, 'bell', `u/${ctx.me!.username} mulai mengikutimu.`, 'profil/' + ctx.me!.username)
       return d
     })
     ctx.say(isFollowing ? 'Berhenti mengikuti u/' + u.username : 'Mengikuti u/' + u.username + '. Postingan barunya memberi notifikasi.')
@@ -839,18 +999,18 @@ function Profile({ username, ...ctx }: Ctx & { username: string }) {
     <section className="card profile-head" style={{ paddingTop: '3.2rem' }}>
       <span className="avatar big-avatar">{u.name.slice(0, 2).toUpperCase()}</span>
       <div style={{ flex: 1, minWidth: 220 }}>
-        <h1>{u.name}{u.trusted && <span className="trusted-badge">✓ Trusted</span>}</h1>
-        <p>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · Semester {u.semester} · {u.role === 'user' ? 'Warga' : u.role}{u.adminVerified ? ' · ✓ Terverifikasi admin' : ''}</p>
-        <p><b>{followers}</b> follower · <b>{following}</b> mengikuti · <b>{answers.length}</b> jawaban/komentar · <b>{best}</b> jawaban terbaik 🏅</p>
-        {ctx.me?.id !== u.id && <button className={isFollowing ? 'btn ghost' : 'btn primary'} onClick={toggleFollow}>{isFollowing ? 'Mengikuti ✓' : 'Ikuti'}</button>}
+        <h1>{u.name}{u.trusted && <TrustedCheck />}</h1>
+        <p>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · Semester {u.semester} · {u.role === 'user' ? 'Warga' : u.role}{u.adminVerified ? ' · Terverifikasi admin' : ''}</p>
+        <p><b>{followers}</b> follower · <b>{following}</b> mengikuti · <b>{answers.length}</b> jawaban/komentar · <b>{best}</b> jawaban terbaik</p>
+        {ctx.me?.id !== u.id && <button className={isFollowing ? 'btn ghost' : 'btn primary'} onClick={toggleFollow}>{isFollowing ? 'Mengikuti' : 'Ikuti'}</button>}
       </div>
     </section>
     <section className="card"><h3>Syarat Buka Kelas</h3>
       {canOpenClass(ctx.db, u)
-        ? <p className="muted">✓ Memenuhi syarat{u.trusted ? ' lewat badge Trusted' : followers >= CLASS_FOLLOWER_THRESHOLD ? ` lewat ${followers} follower` : ' lewat role moderator/admin'}. Bisa membuka kelas gratis atau berbayar.</p>
+        ? <p className="muted">Memenuhi syarat{u.trusted ? ' lewat badge Trusted' : followers >= CLASS_FOLLOWER_THRESHOLD ? ` lewat ${followers} follower` : ' lewat role moderator/admin'}. Bisa membuka kelas gratis atau berbayar.</p>
         : <><p className="muted">Butuh badge Trusted dari admin <b>atau</b> {CLASS_FOLLOWER_THRESHOLD} follower. Progres: {followers}/{CLASS_FOLLOWER_THRESHOLD} follower.</p>
           <div className="bar"><i style={{ width: Math.min(100, followers / CLASS_FOLLOWER_THRESHOLD * 100) + '%' }} /></div></>}
-      {ctx.me?.id === u.id && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => ctx.go('buka-kelas')}>🎓 Buka Kelas</button>}
+      {ctx.me?.id === u.id && <button className="btn primary" style={{ marginTop: 12 }} onClick={() => ctx.go('buka-kelas')}>Buka Kelas</button>}
     </section>
     {myClasses.length > 0 && <><h2 className="section-title">Kelas yang dibuka ({myClasses.length})</h2>
       {myClasses.map((k) => <ClassCard key={k.id} k={k} ctx={ctx} />)}</>}
@@ -868,18 +1028,17 @@ function Notifications(ctx: Ctx) {
     ctx.go(n.route)
   }
   return (<>
-    <section className="hero"><p className="eyebrow">Notifikasi</p><h1>Kabar untukmu</h1>
-      <p>Jawaban baru, jawaban terbaik, follower, booking kelas, dan postingan mata kuliah yang kamu ikuti.</p>
+    <div className="page-head"><div><h1>Notifikasi</h1></div>
       {list.some((n) => !n.read) && <button className="btn ghost" onClick={() => ctx.update((d) => {
         d.notifications.forEach((n) => { if (n.userId === ctx.me!.id) n.read = true }); return d
       })}>Tandai semua dibaca</button>}
-    </section>
+    </div>
     <section className="card">
       {list.length ? list.map((n) => (
         <button key={n.id} className={n.read ? 'notif-row' : 'notif-row unread'} onClick={() => open(n)}>
-          <span className="notif-ico">{n.icon}</span>
+          <span className="notif-ico"><Icon n="bell" size={17} /></span>
           <span style={{ flex: 1 }}>{n.text}<small className="muted" style={{ display: 'block' }}>{ago(n.createdAt)}</small></span>
-          {!n.read && <span className="badge b-baru">Baru</span>}
+          {!n.read && <span className="unread-dot" aria-label="Belum dibaca" />}
         </button>)) : <p className="muted">Belum ada notifikasi. Ikuti mata kuliah dan pengguna biar kabarnya masuk ke sini.</p>}
     </section>
   </>)
@@ -891,8 +1050,7 @@ function Bookmarks({ loading, ...ctx }: Ctx & { loading?: boolean }) {
   const ids = ctx.db.bookmarks[ctx.me.id] ?? []
   const posts = ctx.db.posts.filter((p) => ids.includes(p.id))
   return (<>
-    <section className="hero"><p className="eyebrow">Tersimpan</p><h1>Materi simpananmu</h1>
-      <p>Postingan yang kamu simpan untuk dibaca lagi sebelum kuis dan ujian.</p></section>
+    <div className="page-head"><div><h1>Tersimpan</h1></div></div>
     {loading ? <SkeletonFeed /> : posts.length ? posts.map((p) => <PostCard key={p.id} p={p} ctx={ctx} />)
       : <div className="card empty"><h3>Belum ada simpanan</h3><p>Tekan Simpan pada postingan yang berguna.</p></div>}
   </>)
@@ -959,11 +1117,11 @@ function AuthBrand() {
       <div><span className="logo" style={{ width: 44, height: 44, fontSize: '1.3rem' }}>R</span>
         <h1 style={{ marginTop: '1rem' }}>Tidak paham materi? Tanya, dibantu Binusian.</h1></div>
       <div className="steps">
-        <div className="step"><span className="step-ico">❓</span><div><b>1. Bertanya</b><p>Tulis pertanyaan materi yang belum kamu pahami.</p></div></div>
-        <div className="step"><span className="step-ico">💬</span><div><b>2. Dibantu</b><p>Alumni, Binusian, dan sesama mahasiswa menjawab.</p></div></div>
-        <div className="step"><span className="step-ico">🎓</span><div><b>3. Ikut kelas</b><p>Pengguna Trusted membuka kelas gratis dan berbayar.</p></div></div>
+        <div className="step"><span className="step-ico"><Icon n="help" size={19} /></span><div><b>Bertanya</b><p>Tulis pertanyaan materi yang belum kamu pahami.</p></div></div>
+        <div className="step"><span className="step-ico"><Icon n="msg" size={19} /></span><div><b>Dibantu</b><p>Alumni, Binusian, dan sesama mahasiswa menjawab.</p></div></div>
+        <div className="step"><span className="step-ico"><Icon n="grad" size={19} /></span><div><b>Ikut kelas</b><p>Pengguna Trusted membuka kelas gratis dan berbayar.</p></div></div>
       </div>
-      <p className="band">Knowledge Hub for Binusian · SDG 4 Quality Education · komunitas tidak resmi</p>
+      <p className="band">Komunitas tidak resmi, terbuka untuk semua pembelajar.</p>
     </aside>
   )
 }
@@ -1022,7 +1180,7 @@ function Auth({ applyServer, go, say, initial }: {
           <input className="otp-input" inputMode="numeric" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} placeholder="••••••" />
           <span className="hint neutral">{otp.length}/6 digit terisi</span></label>
         <button className="btn primary big" onClick={verify}>{pending.purpose === '2fa' ? 'Verifikasi & Masuk' : 'Verifikasi & Buat Akun'}</button>
-        <button className="forgot-link" onClick={() => { setPending(null); setError('') }}>← Kembali</button>
+        <button className="forgot-link" onClick={() => { setPending(null); setError('') }}>Kembali</button>
       </section>
     </div>
   )
@@ -1057,7 +1215,7 @@ function Auth({ applyServer, go, say, initial }: {
         <EmailField value={email} onChange={setEmail} />
         <PasswordField label="Kata sandi" value={pw} onChange={setPw} autoComplete={mode === 'masuk' ? 'current-password' : 'new-password'} />
         {mode === 'daftar' && <>
-          <div className="meter" aria-hidden="true"><i style={{ width: (score / 4 * 100) + '%', background: score <= 1 ? 'var(--accent)' : score === 2 ? 'var(--status-terverifikasi)' : 'var(--status-selesai)' }} /></div>
+          <div className="meter" aria-hidden="true"><i style={{ width: (score / 4 * 100) + '%', background: score <= 1 ? 'var(--error)' : score === 2 ? 'var(--warn)' : 'var(--ok)' }} /></div>
           <p className="hint neutral" style={{ marginTop: '.3rem' }}>Kekuatan kata sandi: {pw ? pwLabel[score] : pwLabel[0]}. Minimal 8 karakter.</p>
           <PasswordField label="Konfirmasi kata sandi" value={pw2} onChange={setPw2} autoComplete="new-password" />
           {debouncedPw2.length > 0 && (debouncedPw2 === pw
@@ -1065,7 +1223,7 @@ function Auth({ applyServer, go, say, initial }: {
             : pw.startsWith(debouncedPw2)
               ? <p className="hint neutral" aria-live="polite">Lanjutkan mengetik konfirmasi…</p>
               : <p className="hint err" aria-live="polite">Konfirmasi belum sama dengan kata sandi.</p>)}
-          <div className="check-row" style={{ cursor: 'default' }}><span>✉️</span><div>
+          <div className="check-row" style={{ cursor: 'default' }}><span style={{ color: 'var(--accent)', marginTop: 2 }}><Icon n="mail" size={18} /></span><div>
             <b>Verifikasi email, lalu 2FA opsional</b>
             <p>Kode saat daftar adalah verifikasi email satu kali, bukan 2FA. Keamanan ekstra 2FA bisa kamu nyalakan nanti setiap masuk.</p>
           </div></div>
@@ -1148,7 +1306,7 @@ function Forgot({ go, say }: { go: Ctx['go']; say: Ctx['say'] }) {
           <div className="alert ok">Kata sandi berhasil diganti. Masuk dengan kata sandi baru Anda. Sesi lain sudah dikeluarkan.</div>
           <button className="btn primary big" onClick={() => go('masuk')}>Masuk Sekarang</button>
         </>}
-        <div><button className="forgot-link" onClick={() => go('masuk')}>← Kembali masuk</button></div>
+        <div><button className="forgot-link" onClick={() => go('masuk')}>Kembali masuk</button></div>
       </section>
     </div>
   )
@@ -1170,12 +1328,13 @@ function Moderation(ctx: Ctx) {
     ['kelas', 'Kelas'], ['pengguna', 'Pengguna & Role'], ['audit', 'Log Keamanan & Audit'],
     ...(me.role === 'admin' ? [['sistem', 'Sistem & Backup'] as [string, string]] : [])]
   return (<>
-    <section className="hero"><p className="eyebrow">Panel Admin</p><h1>Moderasi &amp; Role</h1>
-      <p>Warga, Trusted, Moderator, Admin. Postingan pengguna biasa ditinjau sebelum tampil. Semua tindakan tercatat di audit.</p></section>
-    <div className="filters"><div className="chips">
-      {tabs.map(([k, l]) => <button key={k} className={tab === k ? 'chip active' : 'chip'} onClick={() => setTab(k)}>{l}
+    <div className="page-head"><div><h1>Moderasi</h1>
+      <p>Postingan pengguna biasa ditinjau sebelum tampil. Semua tindakan tercatat di audit.</p></div></div>
+    <div className="sort-bar" style={{ overflowX: 'auto' }}>
+      {tabs.map(([k, l]) => <button key={k} className={tab === k ? 'sort-tab active' : 'sort-tab'} aria-pressed={tab === k}
+        style={{ whiteSpace: 'nowrap' }} onClick={() => setTab(k)}>{l}
         {k === 'antrean' && db.posts.some((p) => p.status === 'pending') ? ` (${db.posts.filter((p) => p.status === 'pending').length})` : ''}</button>)}
-    </div></div>
+    </div>
     {tab === 'antrean' && (db.posts.filter((x) => x.status === 'pending').length
       ? db.posts.filter((x) => x.status === 'pending').map((post) => (
         <div key={post.id} className="card mod-row"><div><b>{post.title}</b>
@@ -1184,14 +1343,14 @@ function Moderation(ctx: Ctx) {
           <span className="mod-inline">
             <button className="btn primary" onClick={() => {
               update((d) => { const x = d.posts.find((y) => y.id === post.id)!; x.status = 'approved'; audit(d, me.id, 'post_approved', post.title)
-                notify(d, post.authorId, '✅', 'Postinganmu disetujui moderator: ' + post.title, 'post/' + post.id); return d })
-              say('Postingan disetujui dan tampil di Knowledge Hub.')
+                notify(d, post.authorId, 'bell', 'Postinganmu disetujui moderator: ' + post.title, 'post/' + post.id); return d })
+              say('Postingan disetujui dan tampil.')
             }}>Setujui</button>
             <input value={reason[post.id] ?? ''} onChange={(e) => setReason({ ...reason, [post.id]: e.target.value })} placeholder="Alasan tolak (min. 5)" />
             <button className="btn danger" onClick={() => {
               if ((reason[post.id] ?? '').trim().length < 5) return say('Alasan penolakan minimal 5 karakter.', true)
               update((d) => { const x = d.posts.find((y) => y.id === post.id)!; x.status = 'rejected'; x.rejectReason = reason[post.id].trim(); audit(d, me.id, 'post_rejected', post.title, x.rejectReason)
-                notify(d, post.authorId, '⛔', 'Postinganmu ditolak moderator: ' + x.rejectReason, 'post/' + post.id); return d })
+                notify(d, post.authorId, 'bell', 'Postinganmu ditolak moderator: ' + x.rejectReason, 'post/' + post.id); return d })
               say('Postingan ditolak.')
             }}>Tolak</button>
           </span></div>))
@@ -1225,12 +1384,12 @@ function Moderation(ctx: Ctx) {
           }}>Tutup Kelas</button>}
         </span></div>))}
     {tab === 'pengguna' && db.users.map((u) => (
-      <div key={u.id} className="card mod-row"><div><b>{u.name}{u.trusted && <span className="trusted-badge">✓ Trusted</span>}</b>
-        <small>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · {u.role === 'user' ? 'Warga' : u.role} · {followerCount(db, u.id)} follower · Semester {u.semester}{u.adminVerified ? ' · ✓ Terverifikasi admin' : ' · Belum diverifikasi admin'}</small></div>
+      <div key={u.id} className="card mod-row"><div><b>{u.name}{u.trusted && <TrustedCheck />}</b>
+        <small>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · {u.role === 'user' ? 'Warga' : u.role} · {followerCount(db, u.id)} follower · Semester {u.semester}{u.adminVerified ? ' · Terverifikasi admin' : ' · Belum diverifikasi admin'}</small></div>
         {me.role === 'admin' && u.id !== me.id ? <span className="mod-inline">
           <button className="btn ghost" onClick={() => { update((d) => { const x = d.users.find((y) => y.id === u.id)!; x.adminVerified = !x.adminVerified; audit(d, me.id, x.adminVerified ? 'user_verified' : 'user_unverified', 'u/' + u.username); return d }); say(u.adminVerified ? 'Verifikasi admin dicabut.' : 'Pengguna diverifikasi admin.') }}>{u.adminVerified ? 'Cabut Verifikasi' : 'Verifikasi Pengguna'}</button>
           <button className="btn ghost" onClick={() => { update((d) => { const x = d.users.find((y) => y.id === u.id)!; x.trusted = !x.trusted; audit(d, me.id, x.trusted ? 'trusted_granted' : 'trusted_revoked', 'u/' + u.username)
-            if (x.trusted) notify(d, u.id, '✓', 'Kamu mendapat badge Trusted. Sekarang bisa membuka kelas.', 'buka-kelas'); return d }); say(u.trusted ? 'Badge Trusted dicabut.' : 'Badge Trusted diberikan.') }}>{u.trusted ? 'Cabut Trusted' : 'Jadikan Trusted'}</button>
+            if (x.trusted) notify(d, u.id, 'bell', 'Kamu mendapat badge Trusted. Sekarang bisa membuka kelas.', 'buka-kelas'); return d }); say(u.trusted ? 'Badge Trusted dicabut.' : 'Badge Trusted diberikan.') }}>{u.trusted ? 'Cabut Trusted' : 'Jadikan Trusted'}</button>
           <select value={u.role} aria-label={'Role u/' + u.username} onChange={(e) => { const role = e.target.value as Role
             update((d) => { const x = d.users.find((y) => y.id === u.id)!; x.role = role; audit(d, me.id, 'role_changed', 'u/' + u.username, role); return d }); say('Role diperbarui.') }}>
             <option value="user">Warga</option><option value="moderator">Moderator</option><option value="admin">Admin</option></select>
@@ -1282,8 +1441,8 @@ function SystemPanel({ me, ...ctx }: Ctx & { me: User }) {
     <section className="card"><h3>Sistem, Backup &amp; Rollback</h3>
       <p className="muted">Evaluasi umum: {ctx.db.users.length} pengguna · {ctx.db.posts.length} postingan · {ctx.db.comments.length} komentar · {ctx.db.classes.length} kelas · {ctx.db.audit.length} catatan audit.</p>
       <div className="actions">
-        <button className="btn primary" onClick={download}>⬇ Unduh Backup JSON</button>
-        <label className="btn ghost" style={{ cursor: 'pointer' }}>⬆ Restore dari File
+        <button className="btn primary" onClick={download}>Unduh Backup JSON</button>
+        <label className="btn ghost" style={{ cursor: 'pointer' }}>Restore dari File
           <input type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f) }} /></label>
         <button className="btn ghost" onClick={snapshot}>Buat Snapshot Rollback</button>
       </div>
@@ -1299,11 +1458,11 @@ function SystemPanel({ me, ...ctx }: Ctx & { me: User }) {
 
 function About({ go }: { go: Ctx['go'] }) {
   return (<>
-    <section className="hero"><p className="eyebrow">Tentang · SDG 4 Quality Education</p>
-      <h1>Platform Sharing Information &amp; Knowledge Hub for Binusian</h1>
-      <p>Ruang diskusi materi praktis dan kolaborasi lintas angkatan untuk menjembatani teori perkuliahan yang abstrak dengan standar praktis dunia kerja.</p>
+    <div className="page-head"><div>
+      <h1>Tentang RuangMateri</h1>
+      <p>Platform Sharing Information &amp; Knowledge Hub for Binusian, berlandaskan SDG 4 Quality Education.</p></div>
       <button className="btn primary" onClick={() => go('')}>Mulai Bertanya</button>
-    </section>
+    </div>
     <section className="card"><h3>Rumusan masalah</h3>
       <p className="muted">Ada kesenjangan antara teori perkuliahan yang abstrak dan standar praktis dunia kerja. Mahasiswa butuh wadah berbagi informasi yang inklusif dan merata, tempat bertanya saat tidak paham dan dibantu alumni, Binusian, dan sesama mahasiswa.</p></section>
     <section className="card"><h3>Tujuan dan manfaat</h3>
@@ -1329,8 +1488,7 @@ function About({ go }: { go: Ctx['go'] }) {
 
 function Rules() {
   return (<>
-    <section className="hero"><p className="eyebrow">Aturan Komunitas</p><h1>Aturan RuangMateri</h1>
-      <p>Supaya tanya jawab tetap membantu dan kredibel.</p></section>
+    <div className="page-head"><div><h1>Aturan</h1><p>Supaya tanya jawab tetap membantu dan kredibel.</p></div></div>
     <section className="card"><ul className="rules">
       <li>Diskusi, arah belajar, dan contoh konsep boleh. Jawaban tugas jadi tidak boleh.</li>
       <li>Jangan unggah materi bajakan, soal ujian bocoran, atau data pribadi siapa pun.</li>

@@ -1,4 +1,4 @@
-# Pengujian — RuangMateri (Knowledge Hub for Binusian)
+# Pengujian — BeeKnow
 
 Dokumen ini memetakan rencana pengujian pada proposal (functional, unit,
 integration, system, dan security testing) ke perilaku aplikasi yang live di
@@ -38,7 +38,7 @@ langkah yang bisa diulang manual di browser; akun contoh ada di README
 
 - User → Moderator: postingan baru user biasa muncul di antrean dashboard
   moderator.
-- Moderator → Forum: postingan yang disetujui tampil di Knowledge Hub;
+- Moderator → Forum: postingan yang disetujui tampil di BeeKnow;
   yang ditolak tidak tampil publik.
 - Follow → Buka Kelas: progres follower bertambah dan syarat kelas
   terpenuhi pada ambang 50.
@@ -78,4 +78,4 @@ npm run lint    # 0 error
 ```
 
 Status terakhir: build hijau, lint 0 error (2 warning lama), halaman live
-merespons 200 dengan konten Knowledge Hub Binusian.
+merespons 200 dengan konten BeeKnow.

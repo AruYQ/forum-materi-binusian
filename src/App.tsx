@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-/* RuangMateri — Knowledge Hub Binusian.
+/* BeeKnow — forum tanya jawab dan materi kuliah.
    Pola UI/UX disalin dari Komplain Jabar (layout tiga kolom, kartu, vote pill,
    skeleton, toast, share menu, auth), isi dan fitur forum materi kuliah.
    Backend server terpisah (API + storage privat), bukan database Komplain Jabar. */
@@ -225,8 +225,8 @@ export default function App() {
         <div className="top-left">
           <button className="icon-btn hamburger" aria-label="Menu" onClick={() => setDrawer(true)}><Icon n="menu" size={20} /></button>
           <button className="brand" onClick={() => go('')}>
-            <span className="logo">R</span>
-            <span className="brand-name">RuangMateri</span>
+            <span className="logo">B</span>
+            <span className="brand-name">BeeKnow</span>
           </button>
         </div>
         <form className="top-search" onSubmit={(e) => { e.preventDefault(); go('cari?q=' + encodeURIComponent(topQ)) }}>
@@ -263,7 +263,7 @@ export default function App() {
       {drawer && <div className="drawer-backdrop" onClick={() => setDrawer(false)}>
         <div className="drawer" onClick={(e) => e.stopPropagation()}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '.3rem .4rem .7rem' }}>
-            <b>RuangMateri</b><button className="icon-btn" aria-label="Tutup menu" onClick={() => setDrawer(false)}><Icon n="x" size={19} /></button>
+            <b>BeeKnow</b><button className="icon-btn" aria-label="Tutup menu" onClick={() => setDrawer(false)}><Icon n="x" size={19} /></button>
           </div>
           {sidebar}
         </div>
@@ -445,7 +445,7 @@ function BootShell({ route, theme, setTheme }: { route: string; theme: string; s
   return (
     <div className={isAuth ? 'shell auth-shell' : 'shell'} aria-busy="true">
       <header className="topbar"><div className="topbar-inner">
-        <div className="top-left"><span className="brand"><span className="logo">R</span><span className="brand-name">RuangMateri</span></span></div>
+        <div className="top-left"><span className="brand"><span className="logo">B</span><span className="brand-name">BeeKnow</span></span></div>
         <div className="top-search"><Icon n="search" size={17} /><input disabled placeholder="Cari pertanyaan, materi, topik, orang…" aria-label="Cari" /></div>
         <div className="top-actions">
           <button className="icon-btn" aria-label="Ganti tema" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
@@ -1114,7 +1114,7 @@ const pwLabel = ['Belum diisi', 'Lemah', 'Cukup', 'Kuat', 'Sangat kuat']
 function AuthBrand() {
   return (
     <aside className="auth-brand">
-      <div><span className="logo" style={{ width: 44, height: 44, fontSize: '1.3rem' }}>R</span>
+      <div><span className="logo" style={{ width: 44, height: 44, fontSize: '1.3rem' }}>B</span>
         <h1 style={{ marginTop: '1rem' }}>Tidak paham materi? Tanya, dibantu Binusian.</h1></div>
       <div className="steps">
         <div className="step"><span className="step-ico"><Icon n="help" size={19} /></span><div><b>Bertanya</b><p>Tulis pertanyaan materi yang belum kamu pahami.</p></div></div>
@@ -1140,7 +1140,7 @@ function Auth({ applyServer, go, say, initial }: {
   const debouncedUsername = useDebounced(username)
   const score = pwScore(pw)
   const finishLogin = (d: { version: number; db: DB; meId: string; token?: string }) => {
-    applyServer(d); say('Selamat datang di RuangMateri.'); go('')
+    applyServer(d); say('Selamat datang di BeeKnow.'); go('')
   }
   const login = async () => {
     setError('')
@@ -1187,7 +1187,7 @@ function Auth({ applyServer, go, say, initial }: {
   return (
     <div className="auth-wrap"><AuthBrand />
       <section className="auth-card">
-        <h1>{mode === 'masuk' ? 'Masuk ke RuangMateri' : 'Daftar RuangMateri'}</h1>
+        <h1>{mode === 'masuk' ? 'Masuk ke BeeKnow' : 'Daftar BeeKnow'}</h1>
         <p className="muted" style={{ margin: 0 }}>{mode === 'masuk' ? 'Lanjut bertanya, menjawab, dan ikut kelas.' : 'Buat akun dengan email apa pun.'}</p>
         <div className="auth-tabs" role="tablist">
           <button role="tab" aria-selected={mode === 'masuk'} className={mode === 'masuk' ? 'active' : ''} onClick={() => { setMode('masuk'); setError('') }}>Masuk</button>
@@ -1407,9 +1407,9 @@ function SystemPanel({ me, ...ctx }: Ctx & { me: User }) {
   const download = () => {
     const blob = new Blob([JSON.stringify(ctx.db, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob); a.download = 'ruangmateri-backup.json'; a.click()
+    a.href = URL.createObjectURL(blob); a.download = 'beeknow-backup.json'; a.click()
     URL.revokeObjectURL(a.href)
-    ctx.update((d) => { audit(d, me.id, 'backup_downloaded', 'ruangmateri-backup.json'); return d })
+    ctx.update((d) => { audit(d, me.id, 'backup_downloaded', 'beeknow-backup.json'); return d })
     ctx.say('Backup diunduh.')
   }
   const snapshot = () => {
@@ -1459,7 +1459,7 @@ function SystemPanel({ me, ...ctx }: Ctx & { me: User }) {
 function About({ go }: { go: Ctx['go'] }) {
   return (<>
     <div className="page-head"><div>
-      <h1>Tentang RuangMateri</h1>
+      <h1>Tentang BeeKnow</h1>
       <p>Platform Sharing Information &amp; Knowledge Hub for Binusian, berlandaskan SDG 4 Quality Education.</p></div>
       <button className="btn primary" onClick={() => go('')}>Mulai Bertanya</button>
     </div>
@@ -1468,7 +1468,7 @@ function About({ go }: { go: Ctx['go'] }) {
     <section className="card"><h3>Tujuan dan manfaat</h3>
       <ul className="rules">
         <li>Forum tanya jawab lintas angkatan: Freshman, Junior, Senior, alumni praktisi, dan institusi kampus.</li>
-        <li>Knowledge Hub kumpulan materi mahasiswa dan alumni, akademik maupun non-akademik.</li>
+        <li>Kumpulan materi mahasiswa dan alumni, akademik maupun non-akademik.</li>
         <li>Kelas dari pengguna Trusted, gratis atau berbayar, dengan booking kursi.</li>
         <li>Moderasi menyaring posting sebelum tampil supaya diskusi tetap kredibel.</li>
         <li>Berlandaskan SDG 4 Quality Education: pendidikan berkualitas yang inklusif dan merata.</li>

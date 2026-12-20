@@ -1,5 +1,5 @@
--- RuangMateri schema for a dedicated Supabase project (separate from Komplain Jabar).
--- Run once in the dedicated RuangMateri Supabase project SQL editor.
+-- BeeKnow schema for a dedicated Supabase project (separate from Komplain Jabar).
+-- Run once in the dedicated BeeKnow Supabase project SQL editor.
 -- App storage: ruangmateri_state document row accessed only by the Vercel
 -- Function with the service-role key. Relational tables below are the
 -- normalized schema/ERD; RLS on, no public write policies.

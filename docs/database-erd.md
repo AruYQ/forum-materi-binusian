@@ -1,8 +1,8 @@
-# Database & ERD — RuangMateri (Knowledge Hub for Binusian)
+# Database & ERD — BeeKnow
 
 Dokumen ini memetakan rancangan database SQL pada proposal
 "Platform Sharing Information & Knowledge Hub for Binusian" (tabel utama:
-Users, Posts, Comments, Classes, Logs, Roles) ke implementasi RuangMateri
+Users, Posts, Comments, Classes, Logs, Roles) ke implementasi BeeKnow
 yang live di https://forum-materi-binusian.vercel.app.
 
 Status jujur: versi live saat ini adalah prototipe yang menyimpan data di

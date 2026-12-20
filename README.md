@@ -1,8 +1,8 @@
-# RuangMateri — Knowledge Hub for Binusian
+# BeeKnow — Forum Tanya Jawab & Materi Kuliah
 
 **Platform Sharing Information & Knowledge Hub for Binusian — SDG 4: Quality Education.**
 
-RuangMateri menjembatani teori perkuliahan dengan standar praktik industri: forum tanya jawab dan kumpulan materi mahasiswa serta alumni Binusian lintas angkatan, akademik maupun non-akademik. Komunitas tidak resmi, bukan situs resmi BINUS University dan tidak memakai logo resmi BINUS.
+BeeKnow menjembatani teori perkuliahan dengan standar praktik industri: forum tanya jawab dan kumpulan materi mahasiswa serta alumni Binusian lintas angkatan, akademik maupun non-akademik. Komunitas tidak resmi, bukan situs resmi BINUS University dan tidak memakai logo resmi BINUS.
 
 ## Fitur
 
@@ -59,7 +59,7 @@ React, TypeScript, Vite, CSS responsif, Poppins.
 
 ## Backend (2026-12-20)
 Backend nyata terpisah dari Komplain Jabar: Vercel Function `api/db.js` dengan
-storage utama Supabase Postgres project khusus RuangMateri
+storage utama Supabase Postgres project khusus BeeKnow
 (`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` di Vercel, tabel
 `ruangmateri_state`, RLS tanpa policy publik), Blob hanya fallback sebelum env
 terpasang. Auth server-side (scrypt, OTP hash 15 menit, sesi HMAC), email OTP

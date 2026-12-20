@@ -1,5 +1,5 @@
-// RuangMateri backend API (Vercel Function).
-// Storage utama: Supabase Postgres project khusus RuangMateri
+// BeeKnow backend API (Vercel Function).
+// Storage utama: Supabase Postgres project khusus BeeKnow
 // (tabel ruangmateri_state, akses service-role dari function ini saja),
 // terpisah total dari Komplain Jabar. Vercel Blob hanya fallback selama
 // env Supabase belum terpasang, agar live tidak putus saat migrasi.
@@ -140,13 +140,13 @@ const audit = (db, actorId, action, target, reason) =>
 
 async function sendOtp(email, code, purpose) {
   if (process.env.RESEND_API_KEY) {
-    const from = process.env.OTP_FROM_EMAIL || 'RuangMateri <otp@mail.iciclee.cv>'
+    const from = process.env.OTP_FROM_EMAIL || 'BeeKnow <otp@mail.iciclee.cv>'
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from, to: [email],
-        subject: purpose === 'reset' ? 'Kode reset kata sandi RuangMateri' : 'Kode verifikasi RuangMateri',
+        subject: purpose === 'reset' ? 'Kode reset kata sandi BeeKnow' : 'Kode verifikasi BeeKnow',
         text: `Kode kamu: ${code}. Berlaku 15 menit, sekali pakai. Abaikan email ini bila kamu tidak memintanya.`,
       }),
     })

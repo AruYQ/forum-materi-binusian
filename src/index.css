@@ -89,3 +89,15 @@ label,.field{display:flex;flex-direction:column;gap:7px;font-weight:600;font-siz
 .trusted-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--brand) 22%,var(--surface));color:var(--brand);font-size:.72rem;font-weight:700;vertical-align:middle}
 .trusted-badge.big{font-size:.8rem}.b-kelas{color:var(--brand);cursor:pointer}
 .follow-stats{color:var(--muted)}.bar.progress{height:12px;margin:10px 0}
+.post-card.reddit{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px 16px}
+.vote-col{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:2px}
+.vote-arrow{width:36px;height:32px;border-radius:10px;color:var(--muted);font-size:.95rem}
+.vote-arrow:hover{background:var(--surface2);color:var(--text)}
+.vote-arrow.active-up{color:#ff7a45;background:color-mix(in srgb,#ff7a45 16%,var(--surface))}
+.vote-arrow.active-down{color:#5b8cff;background:color-mix(in srgb,#5b8cff 16%,var(--surface))}
+.vote-score{font-size:.95rem}
+.post-main{min-width:0}.meta-author{color:var(--muted);font-weight:600;padding:0}.meta-author:hover{color:var(--blue)}
+.b-kind{color:var(--brand)}.b-pending{color:#f5b942}.b-Tanya{color:#4ade80}.small{font-size:.8rem}
+.comment-actions{display:flex;gap:14px}.link-btn{color:var(--blue);font-weight:600;font-size:.82rem;padding:0}
+.filter-row{grid-template-columns:1fr 1fr 1fr 1fr}
+@media(max-width:760px){.filter-row{grid-template-columns:1fr 1fr}.post-card.reddit{grid-template-columns:38px minmax(0,1fr);gap:8px;padding:12px}}

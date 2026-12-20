@@ -1,12 +1,16 @@
-# RuangMateri — Forum Materi Binusian
+# RuangMateri — Knowledge Hub for Binusian
 
-**Materi susah? Bahas bareng, jangan dipendam.**
+**Platform Sharing Information & Knowledge Hub for Binusian — SDG 4: Quality Education.**
 
-RuangMateri adalah forum komunitas tidak resmi untuk Binusian berbagi ringkasan materi buatan sendiri, bertanya arah tugas, berdiskusi mata kuliah, dan menyusun strategi ujian. Bukan situs resmi BINUS University dan tidak memakai logo resmi BINUS.
+RuangMateri menjembatani teori perkuliahan dengan standar praktik industri: forum tanya jawab dan kumpulan materi mahasiswa serta alumni Binusian lintas angkatan, akademik maupun non-akademik. Komunitas tidak resmi, bukan situs resmi BINUS University dan tidak memakai logo resmi BINUS.
 
 ## Fitur
 
-- Feed postingan dengan mata kuliah, kategori (Materi, Tugas, Ujian, Diskusi, Info), semester, penulis `u/username`, dukungan, komentar, dan bagikan tautan.
+- Feed ala Reddit/Komplain Jabar: vote naik-turun di samping kartu, komunitas `r/MataKuliah`, penulis `u/username`, kategori (Materi, Tanya Jawab, Tugas, Ujian, Diskusi, Karier & Industri, Info), lingkup Akademik/Non-akademik, komentar berulir, dan bagikan tautan.
+- Moderasi sebelum tampil: postingan pengguna biasa masuk antrean moderator untuk disetujui/ditolak dengan alasan; Trusted, alumni, moderator, dan admin langsung terbit.
+- Tipe pengguna Mahasiswa (Freshman/Junior/Senior), Alumni praktisi, dan Kampus; admin dapat memverifikasi pengguna.
+- Booking kelas dengan jadwal dan kapasitas kursi; pemilik kelas melihat daftar booking.
+- Admin: evaluasi umum, log keamanan/audit, backup, restore, dan rollback.
 - Buat, edit, dan hapus postingan sendiri; detail postingan dan komentar.
 - Pencarian kata kunci serta filter mata kuliah, kategori, semester, dan urutan.
 - Halaman mata kuliah dan statistik forum.

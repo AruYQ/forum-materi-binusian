@@ -220,7 +220,7 @@ export default function App() {
     </>
   )
   return (
-    <div className="shell">
+    <div className={isAuth ? 'shell auth-shell' : 'shell'}>
       <header className="topbar"><div className="topbar-inner">
         <div className="top-left">
           <button className="icon-btn hamburger" aria-label="Menu" onClick={() => setDrawer(true)}><Icon n="menu" size={20} /></button>
@@ -292,7 +292,7 @@ function ShareMenu({ post, ctx }: { post: Post; ctx: Ctx }) {
     const r = btnRef.current?.getBoundingClientRect()
     if (r) {
       const flip = r.bottom + 260 > innerHeight
-      setPos({ top: flip ? Math.max(8, r.top - 252) : r.bottom + 6, left: Math.min(r.left, innerWidth - 226) })
+      setPos({ top: flip ? Math.max(8, r.top - 252) : r.bottom + 6, left: Math.max(8, Math.min(r.left, innerWidth - 228)) })
     }
     setOpen((o) => !o)
   }
@@ -443,7 +443,7 @@ function BootShell({ route, theme, setTheme }: { route: string; theme: string; s
     : ['kelas', 'matkul', 'cari', 'notifikasi', 'moderasi', 'kelas-detail'].includes(head) ? <SkeletonRows />
     : <SkeletonFeed />
   return (
-    <div className="shell" aria-busy="true">
+    <div className={isAuth ? 'shell auth-shell' : 'shell'} aria-busy="true">
       <header className="topbar"><div className="topbar-inner">
         <div className="top-left"><span className="brand"><span className="logo">R</span><span className="brand-name">RuangMateri</span></span></div>
         <div className="top-search"><Icon n="search" size={17} /><input disabled placeholder="Cari pertanyaan, materi, topik, orang…" aria-label="Cari" /></div>
@@ -662,7 +662,7 @@ function Detail({ id, ...ctx }: Ctx & { id: string }) {
     const a = author(ctx.db, cm.authorId)
     const isBest = p.bestAnswerId === cm.id
     return (
-      <div key={cm.id} className={isBest ? 'comment best' : 'comment'} style={{ marginLeft: Math.min(depth, 4) * 22 }}>
+      <div key={cm.id} className={isBest ? 'comment best' : 'comment'} style={{ marginLeft: `min(${Math.min(depth, 4) * 22}px, ${Math.min(depth, 4) * 4}vw)` }}>
         <span className="comment-head"><b>{a ? 'u/' + a.username : 'pengguna'}{a?.trusted && <TrustedCheck />}</b>
           {a?.kind === 'Alumni' && <span>· Alumni</span>}
           {isBest && <span className="best-label"><Icon n="check" size={13} />Jawaban terbaik</span>}
@@ -951,7 +951,7 @@ function ClassDetail({ id, ...ctx }: Ctx & { id: string }) {
       {k.materials.length ? <ul className="rules">{k.materials.map((m, i) => <li key={i}>{m}</li>)}</ul>
         : <p className="muted">Belum ada materi tertulis. Materi dibagikan pengajar saat kelas berjalan.</p>}
       {isOwner && <div className="mod-inline" style={{ marginTop: '.7rem' }}>
-        <input value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Judul materi / tautan ringkasan" style={{ flex: 1, minWidth: 200 }} />
+        <input value={material} onChange={(e) => setMaterial(e.target.value)} placeholder="Judul materi / tautan ringkasan" style={{ flex: 1, minWidth: 0 }} />
         <button className="btn primary" onClick={() => {
           if (material.trim().length < 3) return ctx.say('Judul materi terlalu pendek.', true)
           ctx.update((d) => { d.classes.find((x) => x.id === k.id)!.materials.push(material.trim()); return d })
@@ -998,7 +998,7 @@ function Profile({ username, ...ctx }: Ctx & { username: string }) {
     <div className="banner" aria-hidden="true" />
     <section className="card profile-head" style={{ paddingTop: '3.2rem' }}>
       <span className="avatar big-avatar">{u.name.slice(0, 2).toUpperCase()}</span>
-      <div style={{ flex: 1, minWidth: 220 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
         <h1>{u.name}{u.trusted && <TrustedCheck />}</h1>
         <p>u/{u.username} · {u.kind}{u.level ? ' · ' + u.level : ''} · Semester {u.semester} · {u.role === 'user' ? 'Warga' : u.role}{u.adminVerified ? ' · Terverifikasi admin' : ''}</p>
         <p><b>{followers}</b> follower · <b>{following}</b> mengikuti · <b>{answers.length}</b> jawaban/komentar · <b>{best}</b> jawaban terbaik</p>

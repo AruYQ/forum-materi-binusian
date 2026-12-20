@@ -6,18 +6,20 @@ RuangMateri menjembatani teori perkuliahan dengan standar praktik industri: foru
 
 ## Fitur
 
-- Feed ala Reddit/Komplain Jabar: vote naik-turun di samping kartu, komunitas `r/MataKuliah`, penulis `u/username`, kategori (Materi, Tanya Jawab, Tugas, Ujian, Diskusi, Karier & Industri, Info), lingkup Akademik/Non-akademik, komentar berulir, dan bagikan tautan.
-- Moderasi sebelum tampil: postingan pengguna biasa masuk antrean moderator untuk disetujui/ditolak dengan alasan; Trusted, alumni, moderator, dan admin langsung terbit.
-- Tipe pengguna Mahasiswa (Freshman/Junior/Senior), Alumni praktisi, dan Kampus; admin dapat memverifikasi pengguna.
-- Booking kelas dengan jadwal dan kapasitas kursi; pemilik kelas melihat daftar booking.
-- Admin: evaluasi umum, log keamanan/audit, backup, restore, dan rollback.
-- Buat, edit, dan hapus postingan sendiri; detail postingan dan komentar.
-- Pencarian kata kunci serta filter mata kuliah, kategori, semester, dan urutan.
-- Halaman mata kuliah dan statistik forum.
-- Daftar/masuk dengan picker domain email (`@binus.ac.id` menonjol), kode verifikasi, dan lupa kata sandi.
-- Follow pengguna, badge **Trusted**, dan **Buka Kelas**: hanya pengguna Trusted, moderator/admin, atau yang follower-nya mencapai 50 yang dapat membuka kelas. Kelas punya halaman sendiri, anggota bisa join/keluar, posting materi di dalam kelas, dan pemilik kelas memoderasi postingannya.
-- Panel admin seperti pola forum moderasi: role Warga/Trusted/Moderator/Admin, promosi trusted/moderator oleh admin, sembunyikan postingan dan hapus komentar dengan alasan, serta catatan audit.
-- Tema gelap/terang, sidebar desktop, bottom navigation mobile, skeleton loading, Bahasa Indonesia.
+Pola UI/UX mengikuti Komplain Jabar sedetailnya: layout tiga kolom, sidebar kiri, sidebar kanan sticky, topbar pencarian, kartu postingan, vote pill, skeleton shimmer, toast, menu bagikan, bottom navigation mobile, tema gelap/terang, Poppins, animasi dan transisi. Tanpa halaman Statistik dan Peta.
+
+- **Forum tanya jawab**: bertanya materi yang belum paham, dijawab alumni, Binusian, dan sesama mahasiswa. Status Belum terjawab/Terjawab, penanya menandai jawaban terbaik, badge alumni dan Trusted pada penjawab.
+- **Postingan ala Reddit/Komplain Jabar**: vote pill, komunitas `r/MataKuliah`, penulis `u/username`, kategori (Tanya Jawab, Materi, Tugas, Ujian, Diskusi, Karier & Industri, Info), lingkup Akademik/Non-akademik, komentar berulir, bagikan (salin tautan, WhatsApp, X, Facebook, Telegram), simpan/bookmark.
+- **Search dan filter**: pencarian berscope Semua/Postingan/Kelas/Mata Kuliah/Profil, filter kategori, mata kuliah, semester, lingkup, belum terjawab, urutan terbaru/skor/diskusi.
+- **Follow dan notifikasi**: ikuti pengguna dan mata kuliah, notifikasi dalam web untuk jawaban, jawaban terbaik, follower, booking kelas, dan postingan baru.
+- **Buka Kelas**: pengguna Trusted, moderator/admin, atau follower mencapai 50 bisa membuka kelas **gratis atau berbayar** (harga per kursi tampil jelas, pembayaran manual di luar platform). Jadwal, kapasitas, booking/batal kursi, daftar peserta, tandai lunas, materi kelas, diskusi kelas.
+- **Moderasi sebelum tampil**: postingan pengguna biasa masuk antrean moderator, disetujui/ditolak dengan alasan; Trusted, alumni, moderator, admin langsung terbit.
+- **Panel admin seperti Komplain Jabar**: antrean moderasi, postingan, komentar, kelas, pengguna dan role (Warga/Trusted/Moderator/Admin), verifikasi pengguna, log keamanan dan audit, backup unduh, restore, snapshot dan rollback.
+- **Auth lengkap**: picker domain email `@binus.ac.id`, verifikasi email, 2FA diperjelas saat masuk, lupa kata sandi berkode, peringatan spesifik, validasi dengan jeda 500ms.
+- **Tipe pengguna**: Mahasiswa (Freshman/Junior/Senior), Alumni praktisi, Kampus.
+- Halaman Tentang & SDG 4 dan Aturan komunitas.
+
+Dokumen rancangan: [Database & ERD](docs/database-erd.md) dan [Pengujian](docs/testing.md).
 
 ## Akun contoh
 

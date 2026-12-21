@@ -1,12 +1,13 @@
-/* BeeKnow — satu aksen navy profesional, netral abu, tanpa gradien.
+/* BeeKnow — biru BINUSMAYA (#0067b1) dominan, aksen jingga lebah BINUS
+   secukupnya, netral abu bersih, tanpa gradien.
    Referensi pola: Reddit (meta satu baris, judul dominan), GitHub Primer
    (border hairline), NN/g (skeleton meniru layout final). */
 :root,[data-theme='light']{color-scheme:light;
   --bg:#f6f7f8;--surface:#ffffff;--surface-hover:#f3f5f7;--surface-subtle:#eef1f4;--surface-elevated:#ffffff;
   --border:#e3e7ea;--border-strong:#cbd3da;
   --text:#16191d;--secondary:#47525c;--muted:#5b6570;
-  --accent:#1d4ed8;--accent-hover:#1a44bd;--accent-soft:rgba(29,78,216,.08);--on-accent:#ffffff;
-  --navy:#1e3a5f;
+  --accent:#0067b1;--accent-hover:#005a9a;--accent-soft:rgba(0,103,177,.09);--on-accent:#ffffff;
+  --navy:#004e86;--bee:#f5a800;--on-bee:#1a1200;
   --error:#b3261e;--error-soft:rgba(179,38,30,.08);
   --ok:#1c6b3c;--ok-soft:rgba(28,107,60,.09);
   --warn:#8a5a00;--warn-soft:rgba(138,90,0,.1);
@@ -21,8 +22,8 @@
   --bg:#0e1113;--surface:#161a1e;--surface-hover:#1b2025;--surface-subtle:#20262c;--surface-elevated:#1c2126;
   --border:#262d33;--border-strong:#39434c;
   --text:#eceff1;--secondary:#b6bfc7;--muted:#9aa6b0;
-  --accent:#8ab4f8;--accent-hover:#a8c7fa;--accent-soft:rgba(138,180,248,.13);--on-accent:#0b1a33;
-  --navy:#16283f;
+  --accent:#6cb6e8;--accent-hover:#8cc6ef;--accent-soft:rgba(108,182,232,.14);--on-accent:#06283f;
+  --navy:#0a2f4a;--bee:#ffb020;--on-bee:#1a1200;
   --error:#f2b8b5;--error-soft:rgba(242,184,181,.12);
   --ok:#7fd6a4;--ok-soft:rgba(127,214,164,.12);
   --warn:#f0c36d;--warn-soft:rgba(240,195,109,.13);
@@ -52,7 +53,7 @@ svg.ico{flex:none;display:block}
 .topbar-inner{width:100%;height:100%;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,560px) minmax(0,1fr);align-items:center;gap:12px}
 .top-left{display:flex;align-items:center;gap:8px;min-width:0;justify-self:start}
 .brand{display:inline-flex;align-items:center;gap:9px;min-width:0;text-align:left}
-.logo{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700;font-size:15px;flex:none}
+.logo{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--bee);font-weight:700;font-size:15px;flex:none}
 .brand-name{font-size:16px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
 .top-search{display:flex;align-items:center;gap:8px;background:var(--surface-subtle);border:1px solid transparent;border-radius:var(--radius-pill);padding:0 14px;height:38px;color:var(--muted);transition:border-color 140ms var(--ease-out),background-color 140ms var(--ease-out)}
 .top-search:focus-within{border-color:var(--accent);background:var(--surface)}
@@ -129,7 +130,7 @@ svg.ico{flex:none;display:block}
 .sort-bar{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--border);margin-bottom:12px;position:relative}
 .sort-tab{padding:8px 12px;font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color 130ms var(--ease-out)}
 .sort-tab:hover{color:var(--text)}
-.sort-tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.sort-tab.active{color:var(--text);font-weight:600;border-bottom-color:var(--bee)}
 .filter-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--radius-pill);font-size:13px;font-weight:600;color:var(--secondary)}
 .filter-btn:hover{background:var(--surface-subtle);color:var(--text)}
 .filter-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
@@ -307,7 +308,7 @@ svg.ico{flex:none;display:block}
   .bottom-nav button small{font-size:10.5px;font-weight:600}
   .bottom-nav button.active{color:var(--accent)}
   .bottom-nav button:active{transform:scale(.94)}
-  .bottom-nav .fab{width:46px;height:46px;margin:-16px auto 0;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+  .bottom-nav .fab{width:46px;height:46px;margin:-16px auto 0;border-radius:50%;background:var(--bee);color:var(--on-bee);display:grid;place-items:center}
   .toast-stack{bottom:calc(84px + env(safe-area-inset-bottom))}
   .post-title{font-size:16px}
   .sort-tab{padding:8px 9px;font-size:13px}
